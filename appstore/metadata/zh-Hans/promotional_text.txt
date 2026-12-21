@@ -1,0 +1,1 @@
+通过 NFC 或 USB-C，使用 YubiKey 解密和签名 OpenPGP 消息。无需账户，没有跟踪。

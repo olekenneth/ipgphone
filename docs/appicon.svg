@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#1b4b8f"/><stop offset="1" stop-color="#0f1b3d"/></linearGradient>
+<linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfdaea"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e9db5"/><stop offset=".5" stop-color="#d5deeb"/><stop offset="1" stop-color="#8e9db5"/></linearGradient>
+<linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dd9ff"/><stop offset="1" stop-color="#2f9bff"/></linearGradient>
+<linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2b52"/><stop offset="1" stop-color="#0d1530"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".35"/></filter>
+<radialGradient id="glow" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#g)"/><rect width="1024" height="1024" fill="url(#glow)"/>
+<g transform="rotate(-10 365 512)" filter="url(#sh)">
+<rect x="135" y="182" width="460" height="660" rx="104" fill="url(#body)"/>
+<rect x="171" y="218" width="388" height="588" rx="70" fill="url(#dark)"/>
+<path d="M291.2 476.0 V420.0 a58.8 58.8 0 0 1 117.6 0 V476.0" fill="none" stroke="url(#acc)" stroke-width="30.8"/>
+<rect x="252.0" y="462.0" width="196.0" height="161.0" rx="33.6" fill="url(#acc)"/><path fill="#0d1530" d="M337.7 532.0 L327.8 581.3 H372.2 L362.3 532.0 Z"/><circle cx="350" cy="519.7" r="28.3" fill="#0d1530"/></g>
+<g transform="translate(722,640) rotate(24) scale(.72) translate(0,-70)" filter="url(#sh)">
+<rect x="-105" y="240" width="210" height="230" rx="34" fill="url(#metal)"/><rect x="-68" y="340" width="136" height="96" rx="18" fill="#0d1530" opacity=".28"/>
+<rect x="-190" y="-330" width="380" height="620" rx="96" fill="url(#body)"/>
+<circle cx="0" cy="-236" r="46" fill="url(#dark)"/>
+<circle cx="0" cy="50" r="140" fill="url(#dark)"/><circle cx="0" cy="50" r="112" fill="none" stroke="url(#acc)" stroke-width="18"/><circle cx="0" cy="50" r="70" fill="url(#acc)"/></g>
+</svg>

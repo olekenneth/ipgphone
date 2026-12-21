@@ -1,0 +1,47 @@
+# Takes the App Store screenshots in the simulator and uploads them as the "screenshots" artifact.
+# scripts/appstore-push.sh fetches the last successful run with `gh run download`.
+#
+# Started manually (`gh workflow run screenshots.yml`) or on push to a `screenshots/…` branch:
+# macOS minutes count ten times against the quota in a private repository.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['screenshots/**']
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Rust core and Swift bindings
+        run: scripts/build-xcframework.sh
+
+      - name: Screenshots
+        run: scripts/screenshots.sh
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: appstore/screenshots
+
+      - name: Build log and test result
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots-log
+          path: |
+            build/screenshots.log
+            build/screenshots.xcresult

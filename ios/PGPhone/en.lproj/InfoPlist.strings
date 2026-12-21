@@ -1,0 +1,5 @@
+"NFCReaderUsageDescription" = "iPGPhone uses NFC to talk to the OpenPGP key on your YubiKey.";
+"CFBundleDisplayName" = "iPGPhone";
+"NSCameraUsageDescription" = "iPGPhone uses the camera to scan the QR code with someone else's fingerprint, so you can check that the key is right.";
+"NSPhotoLibraryAddUsageDescription" = "iPGPhone saves decrypted photos and videos to Photos when you ask it to.";
+"NSFaceIDUsageDescription" = "iPGPhone uses Face ID to confirm that it is you using the private key on this iPhone.";

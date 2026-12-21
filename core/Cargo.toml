@@ -1,0 +1,36 @@
+[package]
+name = "pgphone-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+description = "I/O-free OpenPGP and OpenPGP card core for PGPhone (iOS)"
+
+[lib]
+name = "pgphone_core"
+# staticlib: iOS (xcframework). cdylib: host build for binding generation and the Python test.
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[dependencies]
+pgp = "0.23"
+uniffi = "0.33"
+thiserror = "2"
+zeroize = "1"
+# Same version as pgp uses; the literal data packet takes `Bytes`.
+bytes = "1"
+# Same version as pgp uses; only needed to read the modulus length.
+rsa = { version = "0.10", default-features = false }
+rand = "0.10"
+# PIN hashing for cards with KDF enabled.
+sha2 = "0.11"
+# The WKD hash (SHA-1 of the local part). Same version as pgp uses.
+sha1 = "0.11"
+
+# Same version as pgp uses; parses the public points from the Secure Enclave.
+p256 = { version = "0.14", features = ["ecdh", "ecdsa"] }
+
+[dev-dependencies]
+x25519-dalek = { version = "3", features = ["static_secrets"] }
+p384 = { version = "0.14", features = ["ecdh", "ecdsa"] }
+# The simulated card in sign_flow.rs signs with these, without rPGP.
+ed25519-dalek = "3"

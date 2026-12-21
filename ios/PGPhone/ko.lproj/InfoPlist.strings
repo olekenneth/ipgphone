@@ -1,0 +1,5 @@
+"NFCReaderUsageDescription" = "iPGPhone은 NFC를 사용하여 YubiKey의 OpenPGP 키와 통신합니다.";
+"CFBundleDisplayName" = "iPGPhone";
+"NSCameraUsageDescription" = "iPGPhone은 카메라를 사용하여 다른 사람의 지문이 담긴 QR 코드를 스캔하므로 키가 올바른지 확인할 수 있습니다.";
+"NSPhotoLibraryAddUsageDescription" = "iPGPhone은 사용자가 요청할 때 복호화된 사진과 비디오를 사진 앱에 저장합니다.";
+"NSFaceIDUsageDescription" = "iPGPhone은 Face ID를 사용하여 이 iPhone의 개인 키를 사용하는 사람이 본인인지 확인합니다.";

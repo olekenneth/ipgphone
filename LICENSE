@@ -1,0 +1,36 @@
+iPGPhone
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program (see
+the file COPYING). If not, see <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-AppStore-exception
+
+
+Additional permission under GNU GPL version 3 section 7
+
+If you convey this program, or a work based on it, through Apple's App Store, TestFlight or a
+similar application distribution service whose terms of service or usage rules impose
+restrictions on recipients beyond those permitted by the GNU General Public License (for example
+usage rules, device limits or digital rights management applied by the service), the licensors
+of this program grant you additional permission to convey it through that service, provided
+that:
+
+  a) you make the Corresponding Source of the work you convey available to recipients under the
+     terms of the GNU General Public License, version 3 or any later version, by a means that
+     does not depend on that service; and
+
+  b) you do not impose any further restrictions on the recipients' exercise of the rights
+     granted by the GNU General Public License, other than those imposed by the service itself.
+
+This additional permission applies only to restrictions imposed by the distribution service. It
+does not permit any other deviation from the GNU General Public License. If you modify this
+program, you may extend this additional permission to your version, but you are not obligated to
+do so; if you do not wish to, delete this section from your version.

@@ -1,0 +1,123 @@
+//! Signature validity beyond the maths checking out: revoked and expired subkeys, signatures
+//! dated in the future, and signing subkeys without a back signature.
+
+use pgp::{
+    composed::{ArmorOptions, Deserializable, SignedPublicKey, SignedPublicSubKey, SignedSecretKey},
+    packet::KeyFlags,
+    types::{KeyDetails, Password},
+};
+use pgphone_core::*;
+
+fn fixture(name: &str, file: &str) -> String {
+    let path = format!(
+        "{}/tests/fixtures/gnupg/{name}/{file}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+fn lifecycle(file: &str, cert: &str) -> SignatureStatus {
+    verify_cleartext(
+        fixture("sign-lifecycle", file),
+        vec![fixture("sign-lifecycle", cert)],
+    )
+    .unwrap()
+    .signature
+}
+
+fn primary_fingerprint() -> String {
+    fixture("sign-lifecycle", "fingerprints.txt")
+        .lines()
+        .next()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn signature_made_before_subkey_expired_is_valid() {
+    match lifecycle("old-sig-expired-subkey.asc", "cert.asc") {
+        SignatureStatus::Valid { signer_fingerprint, .. } => {
+            assert_eq!(signer_fingerprint, primary_fingerprint())
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn signature_from_revoked_subkey_is_not_valid() {
+    // Control: before the revocation it is valid.
+    assert!(matches!(
+        lifecycle("revoked-subkey.asc", "cert-before-revoke.asc"),
+        SignatureStatus::Valid { .. }
+    ));
+    match lifecycle("revoked-subkey.asc", "cert.asc") {
+        SignatureStatus::Invalid { signer_fingerprint, .. } => {
+            assert_eq!(signer_fingerprint, Some(primary_fingerprint()))
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn signature_dated_in_the_future_is_not_valid() {
+    assert!(matches!(
+        lifecycle("future.asc", "cert-before-revoke.asc"),
+        SignatureStatus::Invalid { .. }
+    ));
+}
+
+/// Mallory binds Bob's public signing subkey to their own primary key, with the signing flag but
+/// without Bob's back signature. Bob's signatures must not be attributed to Mallory.
+#[test]
+fn signing_subkey_without_back_signature_is_ignored() {
+    let (bob, _) = SignedPublicKey::from_string(&fixture("sign-ed25519", "cert.asc")).unwrap();
+    let bob_signing = bob
+        .public_subkeys
+        .iter()
+        .find(|sub| matches!(sub.key.public_params(), pgp::types::PublicParams::EdDSALegacy(_)))
+        .expect("Bob has an Ed25519 signing subkey")
+        .key
+        .clone();
+
+    let (mallory_secret, _) =
+        SignedSecretKey::from_string(&fixture("sign-nistp256", "secret.asc")).unwrap();
+    let (mut mallory, _) =
+        SignedPublicKey::from_string(&fixture("sign-nistp256", "cert.asc")).unwrap();
+    let mut flags = KeyFlags::default();
+    flags.set_sign(true);
+    let binding = bob_signing
+        .sign(
+            &mut rand::rng(),
+            &mallory_secret.primary_key,
+            &mallory.primary_key,
+            &Password::empty(),
+            flags,
+            None,
+        )
+        .unwrap();
+    mallory
+        .public_subkeys
+        .push(SignedPublicSubKey::new(bob_signing, vec![binding]));
+    let mallory_armored = mallory.to_armored_string(ArmorOptions::default()).unwrap();
+    let mallory_fpr = format!("{:X}", mallory.primary_key.fingerprint());
+    let bob_fpr = format!("{:X}", bob.primary_key.fingerprint());
+
+    let signed = fixture("sign-ed25519", "clearsigned.asc");
+    // Only Mallory's key is stored: the signature is from an unknown key, not from Mallory.
+    let only_mallory = verify_cleartext(signed.clone(), vec![mallory_armored.clone()]).unwrap();
+    assert!(
+        matches!(only_mallory.signature, SignatureStatus::UnknownSigner { .. }),
+        "{:?}",
+        only_mallory.signature
+    );
+    // Both stored, Mallory first: the signature is attributed to Bob.
+    let both = verify_cleartext(signed, vec![mallory_armored, fixture("sign-ed25519", "cert.asc")])
+        .unwrap();
+    match both.signature {
+        SignatureStatus::Valid { signer_fingerprint, .. } => {
+            assert_eq!(signer_fingerprint, bob_fpr);
+            assert_ne!(signer_fingerprint, mallory_fpr);
+        }
+        other => panic!("{other:?}"),
+    }
+}

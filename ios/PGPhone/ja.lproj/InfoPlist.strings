@@ -1,0 +1,5 @@
+"NFCReaderUsageDescription" = "iPGPhoneは、YubiKey上のOpenPGP鍵と通信するためにNFCを使用します。";
+"CFBundleDisplayName" = "iPGPhone";
+"NSCameraUsageDescription" = "iPGPhoneは、他の人のフィンガープリントが入ったQRコードをスキャンして鍵が正しいことを確認するために、カメラを使用します。";
+"NSPhotoLibraryAddUsageDescription" = "iPGPhoneは、指示があったときに、復号した写真やビデオを「写真」に保存します。";
+"NSFaceIDUsageDescription" = "iPGPhoneは、このiPhone上の秘密鍵を使用しているのが本人であることを確認するためにFace IDを使用します。";

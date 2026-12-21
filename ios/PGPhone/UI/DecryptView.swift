@@ -1,0 +1,462 @@
+import SwiftUI
+
+struct DecryptView: View {
+    @EnvironmentObject private var store: KeyStore
+    @EnvironmentObject private var router: Router
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The result: plaintext, file name and signature. Kept in memory only.
+    @State private var result: DecryptedMessage?
+    @State private var error: String?
+    @State private var pickingFile = false
+    @State private var lookingUp = false
+    @State private var lookupError: String?
+    /// The message ready for the card. Set while the PIN sheet is shown.
+    @State private var prepared: PreparedDecryption?
+    /// Set while the Secure Enclave decrypts (waiting for Face ID or passcode).
+    @State private var decrypting = false
+    /// The plaintext content, recognised by type. Set together with `result`.
+    @State private var item: DecryptedItem?
+    /// Set when the plaintext is a MIME message (encrypted email): body and attachments.
+    @State private var mime: MIMEDisplay?
+    /// Shows the MIME message as raw text.
+    @State private var showRawMIME = false
+
+    private var message: String { router.encryptedMessage }
+    private var hasMessage: Bool { !message.isEmpty || router.encryptedFile != nil }
+    private var isCleartextSigned: Bool {
+        Messages.extractCleartextSigned(from: message) != nil
+            && Messages.extractArmored(from: message) == nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if store.keys.isEmpty {
+                    GettingStartedSection()
+                }
+
+                Section {
+                    // The message is shown as a short excerpt. It is never edited by hand, and a
+                    // text field with the whole block is both long and tedious to scroll past.
+                    if let file = router.encryptedFile {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: file.name)
+                                Text(verbatim: Self.size(file.data.count))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "doc.fill")
+                        }
+                    } else if message.isEmpty {
+                        Text("No message yet.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(verbatim: preview)
+                                .font(.caption.monospaced())
+                                .lineLimit(4)
+                                .truncationMode(.middle)
+                                .foregroundStyle(.secondary)
+                            Text("\(Int(message.count)) characters")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    HStack {
+                        PasteButton(payloadType: String.self) { strings in
+                            let text = strings.joined(separator: "\n")
+                            Task { @MainActor in router.encryptedMessage = text }
+                        }
+                        .labelStyle(.titleAndIcon)
+                        Spacer()
+                        if hasMessage {
+                            Button("Clear", role: .destructive) {
+                                router.encryptedMessage = ""
+                                router.encryptedFile = nil
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                    }
+                    Button {
+                        pickingFile = true
+                    } label: {
+                        Label("Open file", systemImage: "doc")
+                    }
+                } header: {
+                    Text("Encrypted message")
+                } footer: {
+                    Text("Paste the whole message, from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”, or open an .asc, .gpg or .pgp file.")
+                }
+
+                Section {
+                    if isCleartextSigned {
+                        Button {
+                            verifyCleartext()
+                        } label: {
+                            Label("Verify signature", systemImage: "checkmark.seal")
+                        }
+                    } else {
+                        Button {
+                            prepare()
+                        } label: {
+                            Label(decrypting ? "Decrypting …" : "Decrypt", systemImage: "lock.open")
+                        }
+                        .disabled(!hasMessage || decrypting)
+                    }
+                } footer: {
+                    if isCleartextSigned {
+                        Text("The message is signed but not encrypted. The signature is checked without the YubiKey.")
+                    } else if !store.keys.isEmpty {
+                        Text("If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this iPhone, you confirm with Face ID or the passcode.")
+                    }
+                }
+
+                if let error {
+                    Section { ErrorRow(message: error) }
+                }
+
+                if let result {
+                    resultSection(result)
+                }
+            }
+            .navigationTitle("Decrypt")
+            .sheet(item: $prepared) { prepared in
+                PinSheet(
+                    title: "Decrypt",
+                    actionTitle: "Decrypt with YubiKey",
+                    key: prepared.key,
+                    keyFingerprint: prepared.request.keyFingerprint
+                ) { pin, allowLastAttempt in
+                    let response = try await CardConnection.run(
+                        prompt: localized("Hold the YubiKey against the top of the iPhone."),
+                        success: localized("Done.")
+                    ) { session in
+                        try await session.decipher(
+                            prepared.request, pin: pin, allowLastAttempt: allowLastAttempt)
+                    }
+                    present(try prepared.finish(cardResponse: response, knownKeys: store.keys))
+                }
+            }
+            .fileImporter(isPresented: $pickingFile, allowedContentTypes: Router.openableTypes) {
+                result in
+                if case .success(let url) = result { router.open(url, store: store) }
+            }
+            .onChange(of: router.encryptedMessage) { _ in clearResult() }
+            .onChange(of: router.encryptedFile) { _ in clearResult() }
+            .onChange(of: scenePhase) { phase in
+                // Plaintext must not linger when the app goes to the background.
+                if phase == .background { clearResult() }
+            }
+        }
+    }
+
+    @ViewBuilder private func resultSection(_ result: DecryptedMessage) -> some View {
+        let summary = SignatureSummary(result.signature, keys: store.keys)
+        // A text without a file name is the message itself: it is shown and copied, but never
+        // written to a file.
+        let isMessageText = item?.kind == .text && result.fileName == nil
+        let mail = showRawMIME ? nil : mime
+        // The body of an email is text to copy, not a file.
+        let shown: DecryptedItem? = mail != nil ? mail?.body : item
+        let shownIsText = mail != nil ? shown?.kind == .text : isMessageText
+        Section {
+            SignatureLine(summary: summary)
+            if case .unknownSigner(let issuer) = summary {
+                Button {
+                    lookUpSigner(issuer, in: result)
+                } label: {
+                    Label(
+                        lookingUp ? "Fetching…" : "Search for the key on keys.openpgp.org",
+                        systemImage: "magnifyingglass")
+                }
+                .disabled(lookingUp)
+                if let lookupError {
+                    ErrorRow(message: lookupError)
+                }
+            }
+            if let mail {
+                if let subject = mail.subject {
+                    LabeledContent("Subject") { Text(verbatim: subject).privacySensitive() }
+                }
+                if let from = mail.from {
+                    VStack(alignment: .leading, spacing: 2) {
+                        LabeledContent("From") { Text(verbatim: from).privacySensitive() }
+                        // This field is in the message and can be written by anyone. Only the
+                        // signature line above says who actually signed.
+                        Text("The sender field is not verified. See the signature above.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if mail.body == nil {
+                    Text("The email has no text.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let shown {
+                DecryptedItemRows(item: shown, offersFile: !shownIsText)
+                    .id(shown.id)
+            }
+            if mime != nil {
+                Button {
+                    showRawMIME.toggle()
+                } label: {
+                    Label(
+                        showRawMIME ? "Show as email" : "Show raw message",
+                        systemImage: showRawMIME ? "envelope" : "doc.plaintext")
+                }
+            }
+            Button {
+                router.reply(to: summary.replyRecipient)
+            } label: {
+                Label("Reply", systemImage: "arrowshape.turn.up.left")
+            }
+        } header: {
+            if mail != nil { Text("Email") } else { sectionTitle }
+        } footer: {
+            if shownIsText {
+                Text("Copied text stays on this device only and is removed from the clipboard after a minute and a half. The plaintext is not stored.")
+            } else {
+                Text("The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when the app goes to the background.")
+            }
+        }
+        if let mail, !mail.attachments.isEmpty {
+            ForEach(mail.attachments) { attachment in
+                Section {
+                    DecryptedItemRows(item: attachment)
+                } header: {
+                    Text(verbatim: attachment.name)
+                }
+            }
+        }
+    }
+
+    private var sectionTitle: Text {
+        switch item?.kind {
+        case .text?: return Text("Plaintext")
+        case .html?: return Text("HTML")
+        case .image?: return Text("Image")
+        case .video?: return Text("Video")
+        case .pdf?: return Text("PDF")
+        default: return Text("Decrypted file")
+        }
+    }
+
+    /// The start of the message, without surrounding blank lines.
+    private var preview: String {
+        String(message.trimmingCharacters(in: .whitespacesAndNewlines).prefix(400))
+    }
+
+    private func clearResult() {
+        result = nil
+        item = nil
+        mime = nil
+        showRawMIME = false
+        error = nil
+        lookupError = nil
+        TemporaryFiles.removeAll()
+    }
+
+    static func size(_ bytes: Int) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+
+    /// Shows the result by content type. Nothing is written to a file until the user asks.
+    private func present(_ decrypted: DecryptedMessage) {
+        let item = DecryptedItem(
+            data: decrypted.plaintext, name: decrypted.fileName,
+            sourceName: router.encryptedFile?.name)
+        self.item = item
+        // An encrypted email (PGP/MIME) is text without a file name. If it cannot be parsed, the
+        // text is shown as is.
+        mime = item.kind == .text && decrypted.fileName == nil
+            ? MIMEMessage.display(decrypted.plaintext) : nil
+        result = decrypted
+    }
+
+    /// Checks the message before the PIN sheet opens, so message errors show without a PIN entry.
+    private func prepare() {
+        clearResult()
+        if let file = router.encryptedFile {
+            prepare(data: file.data)
+            return
+        }
+        guard let armored = Messages.extractArmored(from: message) else {
+            error = ErrorText.describe(MessageError.notAMessage)
+            Haptics.failure()
+            return
+        }
+        prepare(data: Data(armored.utf8))
+    }
+
+    private func prepare(data: Data) {
+        do {
+            // Keys on this iPhone are tried first, so the YubiKey is only needed when necessary.
+            let prepared = try Messages.prepare(data: data, keys: store.keysForDecryption)
+            if store.isDeviceKey(prepared.key) {
+                decryptOnDevice(prepared)
+            } else {
+                self.prepared = prepared
+            }
+        } catch {
+            // A message that is only signed opens without the card.
+            if let signed = try? verifySignedMessage(
+                message: data, knownCerts: store.keys.map(\.info.armored))
+            {
+                present(signed)
+                return
+            }
+            self.error = ErrorText.describe(error)
+            Haptics.failure()
+        }
+    }
+
+    /// Decrypts with the key in the Secure Enclave: no PIN and no YubiKey, only Face ID
+    /// or the passcode.
+    private func decryptOnDevice(_ prepared: PreparedDecryption) {
+        guard !decrypting else { return }
+        decrypting = true
+        let deviceKeys = store.deviceKeys
+        let reason = localized("Decrypt the message with the key “%@”.", prepared.key.title)
+        Task { @MainActor in
+            defer { decrypting = false }
+            do {
+                let secret = try await Task.detached(priority: .userInitiated) {
+                    try deviceKeys.decipher(prepared.request, reason: reason)
+                }.value
+                present(try prepared.finish(cardResponse: secret, knownKeys: store.keys))
+                Haptics.success()
+            } catch DeviceKeyError.cancelled {
+                // The user cancelled.
+            } catch {
+                self.error = ErrorText.describe(error)
+                Haptics.failure()
+            }
+        }
+    }
+
+    private func verifyCleartext() {
+        clearResult()
+        guard let block = Messages.extractCleartextSigned(from: message) else { return }
+        do {
+            let verified = try Messages.verifySigned(block, keys: store.keys)
+            present(
+                DecryptedMessage(
+                    plaintext: Data(verified.text.utf8), fileName: nil,
+                    signature: verified.signature, signatures: verified.signatures))
+        } catch {
+            self.error = ErrorText.describe(error)
+            Haptics.failure()
+        }
+    }
+
+    /// Fetches the signer's key and verifies again with the plaintext in memory.
+    private func lookUpSigner(_ issuer: String, in decrypted: DecryptedMessage) {
+        guard let url = KeyFetcher.keyserverURL(query: issuer) else { return }
+        lookingUp = true
+        lookupError = nil
+        Task { @MainActor in
+            defer { lookingUp = false }
+            do {
+                try store.importKeys(try await KeyFetcher.fetch(url))
+                let status = try verifyDetached(
+                    data: decrypted.plaintext, signatures: decrypted.signatures,
+                    knownCerts: store.keys.map(\.info.armored))
+                result = DecryptedMessage(
+                    plaintext: decrypted.plaintext, fileName: decrypted.fileName,
+                    signature: status, signatures: decrypted.signatures)
+            } catch {
+                lookupError = ErrorText.describe(error)
+            }
+        }
+    }
+}
+
+/// The line above the plaintext that says who signed.
+struct SignatureLine: View {
+    let summary: SignatureSummary
+
+    private func short(_ fingerprint: String) -> String {
+        String(fingerprint.suffix(16))
+    }
+
+    var body: some View {
+        switch summary {
+        case .notSigned:
+            Label("Not signed", systemImage: "seal")
+                .foregroundStyle(.secondary)
+        case .valid(let key):
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Signed by \(key.title)")
+                    if key.info.revoked {
+                        Text("The key has been revoked.")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    } else if key.info.expired {
+                        Text("The key has expired.")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                    if !key.verified {
+                        Text("The fingerprint has not been compared.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } icon: {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(key.verified ? Color.green : Color.secondary)
+            }
+        case .validUnknownKey(let fingerprint):
+            Label("Valid signature from \(short(fingerprint))", systemImage: "checkmark.seal")
+        case .unknownSigner(let issuer):
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Signed by an unknown key")
+                    Text(verbatim: Fingerprint.grouped(issuer))
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "questionmark.diamond").foregroundStyle(.orange)
+            }
+        case .invalid(let key):
+            Label {
+                if let key {
+                    Text("Invalid signature from \(key.title). The message may have been altered.")
+                } else {
+                    Text("Invalid signature. The message may have been altered.")
+                }
+            } icon: {
+                Image(systemName: "xmark.seal.fill")
+            }
+            .foregroundStyle(.red)
+        }
+    }
+}
+
+/// First-run guide, shown as long as no key is stored.
+struct GettingStartedSection: View {
+    @EnvironmentObject private var router: Router
+
+    var body: some View {
+        Section {
+            Label("Read the YubiKey under Keys", systemImage: "1.circle")
+            Label("Import the public key that belongs to it", systemImage: "2.circle")
+            Label("Paste an encrypted message and decrypt", systemImage: "3.circle")
+            Button {
+                router.tab = .keys
+            } label: {
+                Label("Go to Keys", systemImage: "key")
+            }
+        } header: {
+            Text("Get started")
+        } footer: {
+            Text("If you have no YubiKey, you can create a key on this iPhone under Keys. The private key is then kept in the Secure Enclave.")
+        }
+    }
+}

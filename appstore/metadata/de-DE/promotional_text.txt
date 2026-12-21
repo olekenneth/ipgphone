@@ -1,0 +1,1 @@
+Entschlüssle und signiere OpenPGP-Nachrichten mit deinem YubiKey über NFC oder USB-C. Kein Account, kein Tracking.

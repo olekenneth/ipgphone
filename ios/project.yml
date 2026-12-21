@@ -1,0 +1,171 @@
+name: PGPhone
+options:
+  developmentLanguage: en
+packages:
+  YubiKit:
+    url: https://github.com/Yubico/yubikit-swift.git
+    exactVersion: 1.5.0
+targets:
+  PGPhone:
+    type: application
+    platform: iOS
+    deploymentTarget: '16.0'
+    sources:
+      - PGPhone
+      - Generated/pgphone_core.swift
+    dependencies:
+      - framework: PGPhoneCoreFFI.xcframework
+        embed: false
+      - package: YubiKit
+      - target: PGPhoneShare
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhone
+        DEVELOPMENT_TEAM: XQ85U6R33U
+        TARGETED_DEVICE_FAMILY: '1'
+        SWIFT_VERSION: '5.0'
+        MARKETING_VERSION: '1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: PGPhone/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        CFBundleDisplayName: iPGPhone
+        # ipgphone://decrypt and ipgphone://encrypt?to=<fingerprint>. Only switches tabs, never passes text.
+        CFBundleURLTypes:
+          - CFBundleURLName: no.pgphone.PGPhone
+            CFBundleURLSchemes: [ipgphone]
+        # Export compliance: the app only uses standard algorithms (OpenPGP) and is not offered in
+        # France, so it counts as exempt and needs no documentation. Must be reassessed if the
+        # app is released in France or gets proprietary encryption.
+        ITSAppUsesNonExemptEncryption: false
+        # .asc files can be opened in the app from Files, Mail and the share sheet.
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: OpenPGP
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [no.pgphone.openpgp-armored, no.pgphone.openpgp-binary]
+          # All files: some apps (for example Messenger) strip the file extension, and then the
+          # type is just public.data. The app is therefore offered for all files and rejects
+          # anything that is not OpenPGP.
+          - CFBundleTypeName: OpenPGP (unknown file type)
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.data]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: no.pgphone.openpgp-armored
+            UTTypeDescription: OpenPGP (ASCII-armored)
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [asc]
+              public.mime-type: [application/pgp-encrypted, application/pgp-keys]
+          # Binary messages (.gpg/.pgp). This type only has its own extensions. Offering the app
+          # for all files comes from the document type above.
+          - UTTypeIdentifier: no.pgphone.openpgp-binary
+            UTTypeDescription: OpenPGP (binary)
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpg, pgp]
+              public.mime-type: [application/pgp-encrypted]
+        NFCReaderUsageDescription: iPGPhone uses NFC to talk to the OpenPGP key on your YubiKey.
+        NSCameraUsageDescription: iPGPhone uses the camera to scan the QR code with someone else's fingerprint, so you can check that the key is right.
+        # Add-only: decrypted photos and videos are saved to Photos when the user asks.
+        NSPhotoLibraryAddUsageDescription: iPGPhone saves decrypted photos and videos to Photos when you ask it to.
+        # Secure Enclave keys are confirmed with Face ID or the passcode on every use.
+        NSFaceIDUsageDescription: iPGPhone uses Face ID to confirm that it is you using the private key on this iPhone.
+        com.apple.developer.nfc.readersession.iso7816.select-identifiers:
+          - D27600012401
+    entitlements:
+      path: PGPhone/PGPhone.entitlements
+      properties:
+        com.apple.developer.nfc.readersession.formats: [TAG]
+        # USB-C: gives access to the YubiKey as a smart card (CryptoTokenKit).
+        com.apple.security.smartcard: true
+        # Keys and settings are shared with the share extension.
+        com.apple.security.application-groups: [group.no.pgphone.PGPhone]
+  # Share extension: encrypts shared text to stored keys. Links the Rust core and Logic/, not
+  # YubiKit (CoreNFC does not work in extensions). Translations are read from the app's bundle
+  # (see `localized` in Logic/ErrorMessages.swift), so the strings files live only in the app.
+  PGPhoneShare:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: '16.0'
+    sources:
+      - PGPhoneShare
+      - path: PGPhone/Logic
+        group: PGPhoneShare/Shared
+      - Generated/pgphone_core.swift
+    dependencies:
+      - framework: PGPhoneCoreFFI.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhone.Share
+        DEVELOPMENT_TEAM: XQ85U6R33U
+        TARGETED_DEVICE_FAMILY: '1'
+        SWIFT_VERSION: '5.0'
+        MARKETING_VERSION: '1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: PGPhoneShare/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleDisplayName: iPGPhone
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: PGPhoneShare/PGPhoneShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.no.pgphone.PGPhone]
+  PGPhoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: '17.0'
+    sources: [PGPhoneTests]
+    dependencies:
+      - target: PGPhone
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhoneTests
+        SWIFT_INCLUDE_PATHS: $(BUILT_PRODUCTS_DIR)/include
+  # App Store screenshots (scripts/screenshots.sh). A separate scheme, so regular test runs do
+  # not wait for the UI tests.
+  PGPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: '17.0'
+    sources: [PGPhoneUITests]
+    dependencies:
+      - target: PGPhone
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhoneUITests
+        TEST_TARGET_NAME: PGPhone
+schemes:
+  Screenshots:
+    build:
+      targets:
+        PGPhone: all
+    test:
+      config: Debug
+      targets: [PGPhoneUITests]
+  PGPhone:
+    build:
+      targets:
+        PGPhone: all
+    test:
+      targets: [PGPhoneTests]
