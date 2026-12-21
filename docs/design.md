@@ -106,6 +106,8 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 - Quick Look preview is offered for all decrypted file types.
 - MD5 and SHA-1 data signatures are not rejected.
 
+Open security findings and launch work, with fixes and tests: [roadmap.md](roadmap.md).
+
 ## Releasing
 
 - Version: `MARKETING_VERSION` in `ios/project.yml`.
