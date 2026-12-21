@@ -124,3 +124,21 @@ enum Recipients {
         return chosen
     }
 }
+
+/// When the user's own key is set automatically from the card that is read.
+enum OwnKey {
+    /// The fingerprint that becomes the user's own key, or `nil` when nothing should change.
+    ///
+    /// Only when no own key is chosen (or the chosen one has been deleted), and only when exactly
+    /// one saved key contains the card's decryption key. An imported key can contain someone
+    /// else's public subkeys; if it could replace the own key, "Also encrypt to me" would go to
+    /// the encryption key chosen by whoever made it. Switching is done by hand under Keys.
+    static func automatic(
+        current: String?, cardDecryptionFingerprint: String?, keys: [StoredKey]
+    ) -> String? {
+        if let current, keys.contains(where: { $0.id == current }) { return nil }
+        guard let fingerprint = cardDecryptionFingerprint else { return nil }
+        let matches = keys.filter { $0.contains(fingerprint: fingerprint) }
+        return matches.count == 1 ? matches[0].id : nil
+    }
+}

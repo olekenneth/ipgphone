@@ -21,16 +21,17 @@ in updates.
 
 ### 1.1 H1 – Own key can be taken over by an imported key
 
-`KeyStore.rememberOwnKey` replaces the own key with the first saved key that contains the card's
+`KeyStore.rememberOwnKey` replaced the own key with the first saved key that contained the card's
 decryption fingerprint. A crafted key holding the victim's public subkey plus the attacker's
 encryption subkey turns "Also encrypt to me" into "also encrypt to the attacker".
 
-- **Fix (written, not compiled):** commit `094b290` on branch `security/swift-v1`. What is left
-  is to build it and test it on a device. `OwnKey.automatic` in `Logic/` sets
-  the own key only when none is set (or the set key was deleted), and only when exactly one saved
-  key matches. Test: `testOwnKeyIsOnlySetAutomaticallyWhenUnambiguous`.
-- **Owner:** agent (merge) after 0.5.
-- **Done when:** Xcode Cloud builds the branch, `PGPhoneTests` pass, and on a device: reading the
+- **Fix (merged to `main` on 21 December 2026 at the owner's request, not compiled before the
+  merge):** `OwnKey.automatic` in `Logic/` sets the own key only when none is set (or the set
+  key was deleted), and only when exactly one saved key matches. What is left is the Xcode Cloud
+  build and a device test. The L5 part of `security/swift-v1` was not merged (see phase 2).
+  Test: `testOwnKeyIsOnlySetAutomaticallyWhenUnambiguous`.
+- **Owner:** owner (device test).
+- **Done when:** Xcode Cloud builds `main`, `PGPhoneTests` pass, and on a device: reading the
   YubiKey with one matching key sets the own key; with an own key already set nothing changes.
 
 ### 1.2 M3 – Keys are imported without confirmation

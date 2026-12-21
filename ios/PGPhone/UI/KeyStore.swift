@@ -119,9 +119,14 @@ final class KeyStore: ObservableObject {
         keys.first { $0.contains(fingerprint: fingerprint) }
     }
 
-    /// The key belonging to the card read most recently is the user's own.
+    /// The key belonging to the card read most recently becomes the user's own when none is
+    /// chosen and the card matches exactly one saved key (see `OwnKey.automatic`).
     private func rememberOwnKey() {
-        guard let card, let key = key(for: card.info), key.id != ownKeyFingerprint else { return }
-        setOwnKey(key.id)
+        guard let card,
+            let id = OwnKey.automatic(
+                current: ownKeyFingerprint,
+                cardDecryptionFingerprint: card.info.decryptionFingerprint, keys: keys)
+        else { return }
+        setOwnKey(id)
     }
 }

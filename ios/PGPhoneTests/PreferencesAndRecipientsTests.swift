@@ -103,6 +103,30 @@ final class PreferencesAndRecipientsTests: XCTestCase {
                 ownKey: revoked.id), [])
     }
 
+    func testOwnKeyIsOnlySetAutomaticallyWhenUnambiguous() throws {
+        let rsa = try Fixture.key("rsa2048")
+        let cv = try Fixture.key("cv25519")
+        let card = try XCTUnwrap(cv.info.encryptionFingerprint)
+
+        // No own key: the card's key is chosen.
+        XCTAssertEqual(
+            OwnKey.automatic(current: nil, cardDecryptionFingerprint: card, keys: [rsa, cv]),
+            cv.id)
+        // A chosen own key is never replaced automatically.
+        XCTAssertNil(
+            OwnKey.automatic(current: rsa.id, cardDecryptionFingerprint: card, keys: [rsa, cv]))
+        // If the chosen key has been deleted, the card's key is chosen.
+        XCTAssertEqual(
+            OwnKey.automatic(current: "GONE", cardDecryptionFingerprint: card, keys: [rsa, cv]),
+            cv.id)
+        // Two saved keys contain the card's key (for example an imported key with a copy of
+        // the subkey): none is chosen.
+        XCTAssertNil(
+            OwnKey.automatic(current: nil, cardDecryptionFingerprint: card, keys: [cv, cv]))
+        XCTAssertNil(
+            OwnKey.automatic(current: nil, cardDecryptionFingerprint: nil, keys: [rsa, cv]))
+    }
+
     func testMailAddresses() throws {
         let rsa = try Fixture.key("rsa2048")
         let cv = try Fixture.key("cv25519")

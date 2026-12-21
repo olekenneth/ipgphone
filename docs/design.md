@@ -102,7 +102,6 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 - Phone keys have no revocation certificate and no expiry.
 - Importing a key replaces a saved copy instead of merging it, and happens without a confirmation
   sheet.
-- Your own key is picked automatically from the first saved key that matches the card.
 - Quick Look preview is offered for all decrypted file types.
 - MD5 and SHA-1 data signatures are not rejected.
 
