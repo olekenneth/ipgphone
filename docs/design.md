@@ -65,9 +65,18 @@ creating one.
   temporary folder that is emptied in the background and at launch.
 - **HTML:** shown with scripts off, a content blocker and a strict CSP. Nothing remote is loaded,
   and links open only after confirmation.
-- **Signatures** count as valid only when the key was valid at signing time. Signing subkeys must
-  have a back signature.
-- **Share extension:** CoreNFC does not work in extensions, so the extension only encrypts.
+  Quick Look opens only images, video and PDF, under a name whose extension matches the content.
+- **App switcher:** while decrypted content is open, the app is covered as soon as it is inactive.
+- **Keyboards:** third-party keyboards are not allowed in the app.
+- **Signatures** count as valid only when the key was valid at signing time and the hash is not
+  MD5, SHA-1 or RIPEMD-160. Signing subkeys must have a back signature.
+- **Importing keys:** nothing is stored before the user confirms a sheet that shows the fingerprint
+  and what changes. A saved key is merged with the new copy, never replaced, so an old copy cannot
+  undo a revocation. The own key is never changed by an import unless the user turns that on.
+- **Fetching keys:** HTTPS only, also after redirects, and the download stops at 2 MB.
+- **Links:** `ipgphone://encrypt?to=` cannot add a recipient to a draft without asking.
+- **Share extension:** CoreNFC does not work in extensions, so the extension only encrypts. No
+  recipients are selected in advance.
 - **NFC and USB-C entitlements:** OpenPGP AID `D27600012401` in the ISO 7816 select identifiers,
   and `com.apple.security.smartcard` for USB-C.
 
@@ -100,10 +109,9 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 - The PIN field and the plaintext are Swift strings and cannot be zeroed. The core zeroes its own
   copies.
 - Phone keys have no revocation certificate and no expiry.
-- Importing a key replaces a saved copy instead of merging it, and happens without a confirmation
-  sheet.
-- Quick Look preview is offered for all decrypted file types.
-- MD5 and SHA-1 data signatures are not rejected.
+- MD5 and SHA-1 are rejected for signatures on messages, but self-signatures on keys are still
+  accepted with whatever hashes rPGP allows, because old keys use SHA-1.
+- A message signed with MD5 or SHA-1 shows the same "Invalid signature" text as an altered one.
 
 Open security findings and launch work, with fixes and tests: [roadmap.md](roadmap.md).
 
