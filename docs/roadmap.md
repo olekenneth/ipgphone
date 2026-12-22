@@ -12,7 +12,7 @@ in updates.
 | # | Item | Done when |
 |---|---|---|
 | 0.1 | Fix GitHub Actions billing, or accept that CI does not run | A `security.yml` run on `main` starts and passes |
-| 0.2 | Make the repository public when the submission is ready (decided 22 December 2026). The support and privacy URLs point to `main` and return 404 until then. First decide what to do about `refs/pull/1` on GitHub: it still has the history from before v1.0 (with a work email address in one commit), becomes readable for everyone and cannot be deleted with git. Either accept it, ask GitHub Support to remove it, or publish a new repository | Both URLs return 200 without login |
+| 0.2 | Make the repository public when the submission is ready (decided 22 December 2026). The support and privacy URLs point to `main` and return 404 until then | Both URLs return 200 without login |
 | 0.3 | ~~App Store Connect API key~~ | Done: the dry run finds the key (21 December 2026) |
 | 0.4 | Check which branch the Xcode Cloud archive workflow starts on. `master` no longer exists on GitHub; it should be `main` | A push to `main` produces a build |
 | 0.5 | Xcode Cloud workflow that builds and tests any branch on request (scheme `PGPhone`, and `Screenshots` when needed) | `security/swift-v1` has a green build and test run |
