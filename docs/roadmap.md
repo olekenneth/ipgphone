@@ -20,9 +20,9 @@ in updates.
 ## Phase 1 – Launch blockers (security)
 
 **Status 22 December 2026:** 1.2, 1.3 and the items marked *done on branch* in phases 2 and 3 are
-implemented on `security/hardening-v1`. The Rust and `Logic/` tests pass on Linux. The files in
-`ios/PGPhone/UI/` and `ios/PGPhoneShare/` have only been checked for syntax; merge after Xcode
-Cloud has built the branch and the device checks in phase 4 are done.
+implemented on `security/hardening-v1`, which replaces `security/swift-v1`. The Rust and `Logic/`
+tests pass on Linux, and Xcode Cloud compiled the app (build 54). Its workflow does not run
+`PGPhoneTests`. What is left before merging is the device checks in phase 4.
 
 ### 1.1 H1 – Own key can be taken over by an imported key
 
