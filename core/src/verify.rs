@@ -4,6 +4,7 @@ use std::io::Read;
 
 use pgp::{
     composed::{CleartextSignedMessage, Deserializable, DetachedSignature, Message, SignedPublicKey},
+    crypto::hash::HashAlgorithm,
     packet::{Signature, SignatureType},
     ser::Serialize,
     packet::{PublicKey, PublicSubkey},
@@ -208,9 +209,18 @@ fn signature_time(sig: &Signature, now: u64) -> Option<u64> {
     Some(created)
 }
 
+/// Tells whether the signature uses a hash where someone can make two messages with the same
+/// signature (MD5, SHA-1, RIPEMD-160). Such a signature says nothing about which message was signed.
+fn weak_hash(sig: &Signature) -> bool {
+    matches!(
+        sig.hash_alg(),
+        None | Some(HashAlgorithm::Md5 | HashAlgorithm::Sha1 | HashAlgorithm::Ripemd160)
+    )
+}
+
 /// Judges one signature. `verify` checks the signature against a key. Valid only when the
-/// signature matches and the key was valid for signing when it was made; otherwise invalid
-/// (revoked, expired, dated in the future or not flagged for signing).
+/// signature matches, uses a strong hash, and the key was valid for signing when it was made;
+/// otherwise invalid (weak hash, revoked, expired, dated in the future or not flagged for signing).
 fn judge(
     sig: &Signature,
     certs: &[SignedPublicKey],
@@ -222,8 +232,9 @@ fn judge(
     if candidates.is_empty() {
         return SignatureStatus::UnknownSigner { issuer };
     }
+    let strong = !weak_hash(sig);
     for (cert, key, valid) in &candidates {
-        if *valid && verify(*key) {
+        if strong && *valid && verify(*key) {
             return SignatureStatus::Valid {
                 signer_fingerprint: hex_upper(cert.primary_key.fingerprint().as_bytes()),
                 key_fingerprint: hex_upper(key.as_dyn().fingerprint().as_bytes()),

@@ -121,3 +121,30 @@ fn signing_subkey_without_back_signature_is_ignored() {
         other => panic!("{other:?}"),
     }
 }
+
+/// With MD5 and SHA-1 two messages can be made to share one signature, so they are not valid.
+#[test]
+fn weak_hashes_are_not_valid() {
+    let cert = fixture("sign-weak", "cert.asc");
+    for (hash, ok) in [("SHA256", true), ("SHA1", false), ("MD5", false)] {
+        let clear = verify_cleartext(
+            fixture("sign-weak", &format!("clearsigned-{hash}.asc")),
+            vec![cert.clone()],
+        )
+        .unwrap();
+        let signed = verify_signed_message(
+            fixture("sign-weak", &format!("signed-{hash}.asc")).into_bytes(),
+            vec![cert.clone()],
+        )
+        .unwrap();
+        let again =
+            verify_detached(signed.plaintext, signed.signatures, vec![cert.clone()]).unwrap();
+        for status in [clear.signature, signed.signature, again] {
+            match status {
+                SignatureStatus::Valid { .. } => assert!(ok, "{hash}"),
+                SignatureStatus::Invalid { .. } => assert!(!ok, "{hash}"),
+                other => panic!("{hash}: {other:?}"),
+            }
+        }
+    }
+}

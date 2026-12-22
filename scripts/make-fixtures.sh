@@ -143,9 +143,67 @@ make_lifecycle() {
   printf '%s\n%s\n' "$fpr" "$s2" > "$dir/fingerprints.txt"
 }
 
+# Copies of one key at different times (merge), for merge_certificates:
+# - cert-old.asc: one user ID and one encryption subkey
+# - cert-new-subkey.asc: cert-old.asc plus a newer encryption subkey
+# - cert-new-uid.asc: cert-old.asc plus a user ID
+# - cert-revoked.asc: cert-old.asc plus a revocation of the whole key
+make_merge() {
+  local dir="$out/merge" fpr copy
+  mkdir -p "$dir"
+  g --quick-generate-key "PGPhone test merge <merge@example.org>" ed25519 cert never
+  fpr="$(fpr_of merge@example.org)"
+  g --quick-add-key "$fpr" cv25519 encr never
+  g --armor --export "$fpr" > "$dir/cert-old.asc"
+  sleep 2
+  # Each change is made in its own copy of the keyring, so the copies differ in one thing only.
+  for change in new-subkey new-uid revoked; do
+    copy="$(mktemp -d)"
+    cp -r "$home/." "$copy/"
+    rm -f "$copy"/S.*
+    c() { gpg --homedir "$copy" --batch --quiet --pinentry-mode loopback --passphrase '' "$@"; }
+    case "$change" in
+      new-subkey) c --quick-add-key "$fpr" cv25519 encr never ;;
+      new-uid) c --quick-add-uid "$fpr" "Second name <second@example.org>" ;;
+      revoked) sed 's/^:-----BEGIN/-----BEGIN/' "$copy/openpgp-revocs.d/$fpr.rev" | c --import ;;
+    esac
+    c --armor --export "$fpr" > "$dir/cert-$change.asc"
+    gpgconf --homedir "$copy" --kill all 2>/dev/null || true
+    rm -rf "$copy"
+  done
+}
+
+# Signatures with weak hashes (sign-weak): the same text signed with MD5, SHA-1 and SHA-256.
+make_weak() {
+  local dir="$out/sign-weak" fpr hash
+  mkdir -p "$dir"
+  g --quick-generate-key "PGPhone test weak <weak@example.org>" rsa2048 sign,cert never
+  fpr="$(fpr_of weak@example.org)"
+  g --armor --export "$fpr" > "$dir/cert.asc"
+  printf 'Signed with a weak hash\n' > "$dir/plain.txt"
+  for hash in MD5 SHA1 SHA256; do
+    g --allow-weak-digest-algos --digest-algo "$hash" --local-user "$fpr" --output - \
+      --clearsign "$dir/plain.txt" > "$dir/clearsigned-$hash.asc"
+    g --allow-weak-digest-algos --digest-algo "$hash" --local-user "$fpr" --output - \
+      --armor --sign "$dir/plain.txt" > "$dir/signed-$hash.asc"
+  done
+}
+
 # "scripts/make-fixtures.sh signing" regenerates only the signing keys and leaves the other
-# fixtures alone. "lifecycle" regenerates only sign-lifecycle.
+# fixtures alone. "lifecycle" regenerates only sign-lifecycle, "merge" and "weak" only those.
 mkdir -p "$out"
+if [ "${1:-}" = merge ]; then
+  rm -rf "$out/merge"
+  make_merge
+  echo "wrote $out/merge"
+  exit 0
+fi
+if [ "${1:-}" = weak ]; then
+  rm -rf "$out/sign-weak"
+  make_weak
+  echo "wrote $out/sign-weak"
+  exit 0
+fi
 if [ "${1:-}" = lifecycle ]; then
   rm -rf "$out/sign-lifecycle"
   make_lifecycle
@@ -156,6 +214,7 @@ if [ "${1:-}" = signing ]; then
   find "$out" -mindepth 1 -maxdepth 1 -type d -name 'sign-*' -exec rm -rf {} +
   make_signing
   make_lifecycle
+  make_weak
   echo "wrote signing fixtures in $out"
   exit 0
 fi
@@ -166,4 +225,6 @@ make nistp384 nistp384 nistp384
 make_validity
 make_signing
 make_lifecycle
+make_merge
+make_weak
 echo "wrote $out"
