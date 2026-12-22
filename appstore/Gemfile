@@ -2,4 +2,4 @@ source "https://rubygems.org"
 
 # Only deliver is used: metadata and screenshots to App Store Connect. The binary comes from
 # Xcode Cloud. See scripts/appstore-push.sh.
-gem "fastlane", "~> 2.228"
+gem "fastlane", "~> 2.243"
