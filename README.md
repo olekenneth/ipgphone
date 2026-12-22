@@ -55,7 +55,7 @@ card. See [docs/design.md](docs/design.md) for details.
 
 ## Build
 
-Requires Rust (stable) via rustup. On Linux or macOS:
+Requires Rust via rustup, which installs the version in `rust-toolchain.toml`. On Linux or macOS:
 
 ```bash
 cargo test                          # core, and the whole flow against a simulated card
@@ -82,7 +82,8 @@ for anything else.
 ## Support
 
 Questions and bugs: [support](appstore/public/support.md) or
-[open an issue](https://github.com/olekenneth/ipgphone/issues).
+[open an issue](https://github.com/olekenneth/ipgphone/issues). Report vulnerabilities privately, see
+[SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -12,10 +12,11 @@ in updates.
 | # | Item | Done when |
 |---|---|---|
 | 0.1 | Fix GitHub Actions billing, or accept that CI does not run | A `security.yml` run on `main` starts and passes |
-| 0.2 | Decide where the support and privacy pages live. `SUPPORT_URL` and `PRIVACY_URL` point into this repository, which is private, so both return 404. Either make the repository public (it is GPL and the README is ready; note that this document then publishes the open findings in phase 1) or host `appstore/public/` elsewhere and update the local App Store settings | Both URLs return 200 without login |
+| 0.2 | Make the repository public when the submission is ready (decided 22 December 2026). The support and privacy URLs point to `main` and return 404 until then. First decide what to do about `refs/pull/1` on GitHub: it still has the history from before v1.0 (with a work email address in one commit), becomes readable for everyone and cannot be deleted with git. Either accept it, ask GitHub Support to remove it, or publish a new repository | Both URLs return 200 without login |
 | 0.3 | ~~App Store Connect API key~~ | Done: the dry run finds the key (21 December 2026) |
 | 0.4 | Check which branch the Xcode Cloud archive workflow starts on. `master` no longer exists on GitHub; it should be `main` | A push to `main` produces a build |
 | 0.5 | Xcode Cloud workflow that builds and tests any branch on request (scheme `PGPhone`, and `Screenshots` when needed) | `security/swift-v1` has a green build and test run |
+| 0.6 | The Xcode Cloud workflow `Default` prepares archives for App Store Connect since 22 December 2026. Builds up to 54 were "Internal Testing Only" and cannot be submitted | Version 1.0 has a build from 55 or later |
 
 ## Phase 1 – Launch blockers (security)
 
@@ -104,7 +105,7 @@ L1 touches `EncryptView` (the full-screen composer with recipient chips) and `Ro
 | ID | Item | Fix |
 |---|---|---|
 | L6 | *Done.* The shipped binary is built with an unpinned Rust toolchain fetched with `curl \| sh` | Add `rust-toolchain.toml` with a fixed version (≥ 1.89, required by rPGP 0.23). Add `--locked` to `cargo rustc` in `scripts/build-xcframework.sh`. In `ios/ci_scripts/ci_post_clone.sh`, download a pinned `rustup-init` and check its SHA-256 before running it |
-| – | Dependabot PRs #2 (rubyzip 3) and #3 (excon 1.5) for fastlane. Their checks are red only because Actions is blocked | Both are major versions. Merge only if `bundle exec fastlane --version` and a `scripts/appstore-push.sh` dry run still work. Consider Ruby ≥ 3.3, which fastlane will soon require |
+| – | Dependabot PRs #2 (rubyzip 3) and #3 (excon 1) for fastlane | They need fastlane 2.243, which requires Ruby 3.3; the Linux host has 3.1. The gems are only used by `scripts/appstore-push.sh` with our own files and Apple's API, not in the app. Upgrade Ruby first, then check `bundle exec fastlane --version` and a dry run |
 | – | YubiKit is pinned to 1.5.0 and not covered by Dependabot | Check releases by hand each month |
 | – | GitHub secret scanning | Owner decision (may cost money for a private repository; free once public) |
 
