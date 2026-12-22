@@ -288,7 +288,7 @@ struct HTMLContentView: View {
             presenting: link
         ) { url in
             Button("Open") { openURL(url) }
-            Button("Copy link") { UIPasteboard.general.string = url.absoluteString }
+            Button("Copy link") { Clipboard.copySecret(url.absoluteString) }
         } message: { url in
             Text(verbatim: url.absoluteString)
         }
@@ -425,7 +425,7 @@ struct DecryptedItemRows: View {
                 Label("Show full screen", systemImage: "arrow.up.left.and.arrow.down.right")
             }
         }
-        if offersFile, item.kind != .text, item.kind != .html {
+        if offersFile, item.previewName != nil {
             Button {
                 preview()
             } label: {
@@ -470,7 +470,13 @@ struct DecryptedItemRows: View {
     }
 
     private func preview() {
-        if let url = file() { previewURL = url }
+        guard let name = item.previewName else { return }
+        do {
+            // A copy of its own, because the name can differ from the one that is shared.
+            previewURL = try TemporaryFiles.write(item.data, name: name)
+        } catch {
+            self.error = localized("The file could not be saved temporarily.")
+        }
     }
 
     private func open(_ action: FileSheet.Action) {

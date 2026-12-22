@@ -29,7 +29,8 @@ final class ShareModel: ObservableObject {
 
     @Published var text: String?
     @Published var keys: [StoredKey]
-    @Published var selection: Set<String>
+    /// Starts empty: last time's recipients must not get this text without being chosen again.
+    @Published var selection = Set<String>()
     @Published var query = ""
     @Published var result: String?
     /// The encrypted message as an `.asc` file in the extension's tmp, for "Share as file".
@@ -44,10 +45,7 @@ final class ShareModel: ObservableObject {
         self.context = context
         // Files from last time. The extension has its own tmp, so the app's files are not touched.
         TemporaryFiles.removeAll()
-        let keys = (try? KeyStorage.standard())?.load() ?? []
-        self.keys = keys
-        let ids = Set(keys.map(\.id))
-        selection = prefs.selectedRecipients.intersection(ids)
+        keys = (try? KeyStorage.standard())?.load() ?? []
     }
 
     var ordered: [StoredKey] {
@@ -93,7 +91,6 @@ final class ShareModel: ObservableObject {
         } else {
             selection.insert(key.id)
         }
-        prefs.selectedRecipients = selection
         result = nil
         fileURL = nil
     }
@@ -196,7 +193,7 @@ struct ShareView: View {
                         } label: {
                             Label(localized("Encrypt"), systemImage: "lock")
                         }
-                        .disabled(model.chosen.isEmpty)
+                        .disabled(model.selection.isEmpty)
                     } footer: {
                         Text(localized("The share sheet can only encrypt. To decrypt or sign, open iPGPhone."))
                     }

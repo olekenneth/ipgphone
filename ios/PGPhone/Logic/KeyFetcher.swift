@@ -88,6 +88,13 @@ enum KeyFetcher {
         }
     }
 
+    /// Whether the key or one of its subkeys is the issuer a signature names: a fingerprint, or
+    /// the 16-character key ID.
+    static func matches(issuer: String, _ key: CertificateInfo) -> Bool {
+        guard issuer.count >= 16 else { return false }
+        return ([key.fingerprint] + key.subkeyFingerprints).contains { $0.hasSuffix(issuer) }
+    }
+
     /// The email address in a user ID.
     static func address(in userID: String) -> String? {
         if let open = userID.lastIndex(of: "<"),
@@ -100,19 +107,96 @@ enum KeyFetcher {
         return trimmed.contains("@") && !trimmed.contains(" ") ? trimmed : nil
     }
 
-    static func fetch(_ url: URL, session: URLSession = .shared) async throws -> Data {
-        guard url.scheme?.lowercased() == "https" else { throw FetchError.invalidAddress }
+    /// Downloads `url`. Stops as soon as the response is larger than `limit`, and does not follow
+    /// a redirect away from HTTPS.
+    static func fetch(
+        _ url: URL, limit: Int = maxBytes, configuration: URLSessionConfiguration = .ephemeral
+    ) async throws -> Data {
+        guard isSecure(url) else { throw FetchError.invalidAddress }
         var request = URLRequest(url: url)
         request.timeoutInterval = 20
-        let (data, response) = try await session.data(for: request)
-        if let http = response as? HTTPURLResponse {
+        let download = LimitedDownload(limit: limit)
+        let session = URLSession(
+            configuration: configuration, delegate: download, delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let task = session.dataTask(with: request)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                download.continuation = continuation
+                task.resume()
+            }
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    fileprivate static func isSecure(_ url: URL?) -> Bool {
+        url?.scheme?.lowercased() == "https"
+    }
+}
+
+/// Collects one response up to a limit. `continuation` is set before the task starts, and the
+/// rest is only touched on the session's serial delegate queue.
+final class LimitedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    var continuation: CheckedContinuation<Data, Error>?
+    private let limit: Int
+    private var data = Data()
+    /// Why the download was stopped. Wins over the cancellation error it causes.
+    private var failure: Error?
+
+    init(limit: Int) { self.limit = limit }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        if KeyFetcher.isSecure(request.url) {
+            completionHandler(request)
+        } else {
+            failure = KeyFetcher.FetchError.invalidAddress
+            completionHandler(nil)
+            task.cancel()
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+        if failure == nil, let http = response as? HTTPURLResponse {
             switch http.statusCode {
             case 200..<300: break
-            case 404: throw FetchError.notFound
-            default: throw FetchError.http(http.statusCode)
+            case 404: failure = KeyFetcher.FetchError.notFound
+            default: failure = KeyFetcher.FetchError.http(http.statusCode)
             }
         }
-        guard data.count <= maxBytes else { throw FetchError.tooLarge }
-        return data
+        if failure == nil, response.expectedContentLength > Int64(limit) {
+            failure = KeyFetcher.FetchError.tooLarge
+        }
+        completionHandler(failure == nil ? .allow : .cancel)
+        if failure != nil { dataTask.cancel() }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
+        guard failure == nil else { return }
+        guard data.count + chunk.count <= limit else {
+            failure = KeyFetcher.FetchError.tooLarge
+            data = Data()
+            dataTask.cancel()
+            return
+        }
+        data.append(chunk)
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?
+    ) {
+        if let stop = failure ?? error {
+            continuation?.resume(throwing: stop)
+        } else {
+            continuation?.resume(returning: data)
+        }
+        continuation = nil
     }
 }

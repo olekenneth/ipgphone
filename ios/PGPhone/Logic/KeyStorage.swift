@@ -207,7 +207,8 @@ struct KeyStorage {
             .sorted { ($0.title.lowercased(), $0.id) < ($1.title.lowercased(), $1.id) }
     }
 
-    /// Parses and stores a key (armored or binary). Replaces an older copy of the same key.
+    /// Parses and stores a key (armored or binary). A saved copy of the same key is merged with
+    /// it, so an old copy can never undo a revocation.
     @discardableResult
     func save(_ data: Data) throws -> StoredKey {
         let info = try parseCertificate(data: data)
@@ -220,8 +221,17 @@ struct KeyStorage {
         try parseCertificates(data: data).map(store)
     }
 
-    private func store(_ info: CertificateInfo) throws -> StoredKey {
+    @discardableResult
+    func store(_ incoming: CertificateInfo) throws -> StoredKey {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var info = incoming
+        // A saved file that cannot be read is not shown as a key either, and is replaced.
+        if let saved = try? Data(contentsOf: file(incoming.fingerprint)),
+            let old = try? parseCertificate(data: saved)
+        {
+            let merged = try mergeCertificates(saved: old.armored, incoming: incoming.armored)
+            info = try parseCertificate(data: Data(merged.utf8))
+        }
         try Data(info.armored.utf8).write(to: file(info.fingerprint), options: .atomic)
         return StoredKey(info: info, verified: isVerified(info.fingerprint))
     }

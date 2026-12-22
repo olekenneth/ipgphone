@@ -268,6 +268,17 @@ final class PreferencesAndRecipientsTests: XCTestCase {
 }
 
 final class AppURLTests: XCTestCase {
+    func testAURLCannotAddAReaderToADraft() {
+        XCTAssertEqual(
+            RecipientRequest.decide(recipient: "A", selected: ["B"], hasDraft: false), .select)
+        XCTAssertEqual(
+            RecipientRequest.decide(recipient: "A", selected: ["B"], hasDraft: true), .ask)
+        XCTAssertEqual(
+            RecipientRequest.decide(recipient: "A", selected: [], hasDraft: true), .ask)
+        XCTAssertEqual(
+            RecipientRequest.decide(recipient: "A", selected: ["A", "B"], hasDraft: true), .nothing)
+    }
+
     func testParsesActions() {
         let fpr = String(repeating: "AB", count: 20)
         XCTAssertEqual(AppURL.parse(URL(string: "ipgphone://decrypt")!), .decrypt)

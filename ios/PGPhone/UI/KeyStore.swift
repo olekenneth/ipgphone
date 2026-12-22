@@ -69,13 +69,26 @@ final class KeyStore: ObservableObject {
         return keys.first { $0.id == key.id } ?? key
     }
 
-    /// Imports all keys in the data, armored or binary. Returns the keys that came in.
+    /// Reads the keys in the data, armored or binary, without storing anything. The user
+    /// confirms the result in `ImportConfirmSheet`.
+    func previewImport(_ data: Data) throws -> PendingImport {
+        try previewImport(try parseCertificates(data: data))
+    }
+
+    func previewImport(_ incoming: [CertificateInfo]) throws -> PendingImport {
+        try PendingImport(
+            incoming: incoming, saved: keys, ownKey: ownKeyFingerprint,
+            cardDecryptionFingerprint: card?.info.decryptionFingerprint)
+    }
+
+    /// Stores the keys the user has confirmed. The own key changes only when `useAsOwnKey` is
+    /// set, which the user chooses in the sheet.
     @discardableResult
-    func importKeys(_ data: Data) throws -> [StoredKey] {
+    func confirmImport(_ pending: PendingImport, useAsOwnKey: Bool = false) throws -> [StoredKey] {
         guard let storage else { throw CocoaError(.fileWriteUnknown) }
-        let imported = try storage.saveAll(data)
-        reload()
-        rememberOwnKey()
+        defer { reload() }
+        let imported = try pending.previews.map { try storage.store($0.info) }
+        if useAsOwnKey, let own = pending.ownKeyCandidate { setOwnKey(own) }
         return imported
     }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct PGPhoneApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = KeyStore()
     @StateObject private var router = Router()
     @Environment(\.scenePhase) private var scenePhase
@@ -45,6 +46,10 @@ struct PGPhoneApp: App {
                 case .background: TemporaryFiles.removeAll()
                 default: break
                 }
+            }
+            .sheet(item: $router.pendingImport) { pending in
+                ImportConfirmSheet(pending: pending) { _ in }
+                    .environmentObject(store)
             }
             // Files opened in the app from Files, Mail or the share sheet.
             .onOpenURL { url in

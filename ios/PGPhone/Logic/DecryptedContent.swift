@@ -14,6 +14,10 @@ enum ContentKind: Equatable {
     /// Everything else: offered as a file.
     case file
 
+    /// Whether the content may be opened in Quick Look. Only types without active content: HTML,
+    /// SVG, web archives and Office files can load things from the web or run code there.
+    var previewsInQuickLook: Bool { self == .image || self == .video || self == .pdf }
+
     /// Whether the content can be saved to Photos.
     var savesToPhotos: Bool { self == .image || self == .video }
 }
@@ -37,6 +41,20 @@ struct DecryptedItem: Equatable, Identifiable {
     let type: ContentType
 
     var kind: ContentKind { type.kind }
+
+    /// The file name for Quick Look, or `nil` when the content must not be opened there. Quick
+    /// Look goes by the extension, and the name comes from the sender, so an extension that does
+    /// not match the content (a PDF named `x.html`) is replaced.
+    var previewName: String? {
+        guard kind.previewsInQuickLook else { return nil }
+        if let ext = ContentSniffer.pathExtension(name),
+            ContentSniffer.previewExtensions(kind).contains(ext)
+        {
+            return name
+        }
+        guard let ext = type.fileExtension else { return nil }
+        return name + "." + ext
+    }
 
     /// The text, for text and HTML.
     var text: String? {
@@ -99,8 +117,18 @@ enum ContentSniffer {
     private static let textExtensions: Set<String> = [
         "txt", "text", "md", "markdown", "csv", "tsv", "json", "xml", "log", "ini", "conf",
         "yaml", "yml", "toml", "asc", "eml", "vcf", "ics", "sh", "py", "swift", "rs", "js",
-        "css",
+        "css", "svg",
     ]
+
+    /// The extensions a file of this kind may have in Quick Look.
+    static func previewExtensions(_ kind: ContentKind) -> Set<String> {
+        switch kind {
+        case .image: return imageExtensions
+        case .video: return videoExtensions
+        case .pdf: return ["pdf"]
+        case .text, .html, .file: return []
+        }
+    }
 
     static func sniff(_ data: Data, fileName: String?) -> ContentType {
         if let magic = magic(data) { return magic }
@@ -116,7 +144,8 @@ enum ContentSniffer {
         // A name decides; without a name the text must start like an HTML document.
         if let ext, htmlExtensions.contains(ext) { return ContentType(kind: .html, fileExtension: ext) }
         if ext == nil, looksLikeHTML(text) { return ContentType(kind: .html, fileExtension: "html") }
-        // SVG is active content, not shown as an image. A name without a text extension gives a file.
+        // SVG is active content, so it is shown as source and not as an image. A name without a
+        // text extension gives a file.
         if let ext, !textExtensions.contains(ext) {
             return ContentType(kind: .file, fileExtension: ext)
         }

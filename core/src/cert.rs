@@ -10,6 +10,7 @@ use pgp::{
     composed::{ArmorOptions, Deserializable, SignedPublicKey, SignedPublicSubKey},
     crypto::{ecc_curve::ECCCurve, sym::SymmetricKeyAlgorithm},
     packet::{KeyFlags, Signature, SignatureType},
+    ser::Serialize,
     types::{EcdhPublicParamsCurve, KeyDetails, PublicParams, Tag},
 };
 
@@ -623,6 +624,113 @@ pub fn parse_certificates(data: Vec<u8>) -> Result<Vec<CertificateInfo>, CoreErr
 #[uniffi::export]
 pub fn parse_certificate_at(data: Vec<u8>, now: u64) -> Result<CertificateInfo, CoreError> {
     describe(&read_cert(&data)?, now)
+}
+
+/// The valid signatures among `all`, without duplicates, oldest first. The order depends only on
+/// the signatures themselves, so merging gives the same verdict whichever copy came first.
+fn merged_signatures<'a>(
+    all: impl Iterator<Item = &'a Signature>,
+    valid: impl Fn(&Signature) -> bool,
+) -> Result<Vec<Signature>, CoreError> {
+    let mut out: Vec<(u32, Vec<u8>, Signature)> = Vec::new();
+    for sig in all {
+        let bytes = sig
+            .to_bytes()
+            .map_err(|e| CoreError::invalid(format!("signature: {e}")))?;
+        if out.iter().any(|(_, seen, _)| *seen == bytes) || !valid(sig) {
+            continue;
+        }
+        out.push((created_of(sig), bytes, sig.clone()));
+    }
+    out.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    Ok(out.into_iter().map(|(_, _, sig)| sig).collect())
+}
+
+/// The distinct values in both slices, those in `a` first.
+fn union_by<'a, T, K: PartialEq>(a: &'a [T], b: &'a [T], key: impl Fn(&T) -> K) -> Vec<&'a T> {
+    let mut out: Vec<&T> = Vec::new();
+    for item in a.iter().chain(b) {
+        if !out.iter().any(|seen| key(seen) == key(item)) {
+            out.push(item);
+        }
+    }
+    out
+}
+
+fn merge(a: &SignedPublicKey, b: &SignedPublicKey) -> Result<SignedPublicKey, CoreError> {
+    let key = &a.primary_key;
+    if key.fingerprint() != b.primary_key.fingerprint() {
+        return Err(CoreError::invalid("cannot merge two different keys"));
+    }
+    let mut out = a.clone();
+    let both = [a, b];
+
+    // Revocations and direct key signatures are told apart by type, not by where they were found.
+    let direct = |wanted: SignatureType| {
+        merged_signatures(
+            both.iter().flat_map(|c| {
+                c.details
+                    .revocation_signatures
+                    .iter()
+                    .chain(&c.details.direct_signatures)
+            }),
+            |sig| sig.typ() == Some(wanted) && sig.verify_key(key).is_ok(),
+        )
+    };
+    out.details.revocation_signatures = direct(SignatureType::KeyRevocation)?;
+    out.details.direct_signatures = direct(SignatureType::Key)?;
+
+    out.details.users = Vec::new();
+    for user in union_by(&a.details.users, &b.details.users, |u| u.id.id().to_vec()) {
+        let mut merged = user.clone();
+        merged.signatures = merged_signatures(
+            both.iter()
+                .flat_map(|c| &c.details.users)
+                .filter(|other| other.id.id() == user.id.id())
+                .flat_map(|other| &other.signatures),
+            |sig| sig.verify_certification(key, Tag::UserId, &user.id).is_ok(),
+        )?;
+        if !merged.signatures.is_empty() {
+            out.details.users.push(merged);
+        }
+    }
+    // User attributes (photos) are neither shown nor used by the app.
+    out.details.user_attributes = Vec::new();
+
+    out.public_subkeys = Vec::new();
+    for sub in union_by(&a.public_subkeys, &b.public_subkeys, |s| s.key.fingerprint()) {
+        let mut merged = sub.clone();
+        merged.signatures = merged_signatures(
+            both.iter()
+                .flat_map(|c| &c.public_subkeys)
+                .filter(|other| other.key.fingerprint() == sub.key.fingerprint())
+                .flat_map(|other| &other.signatures),
+            |sig| {
+                matches!(
+                    sig.typ(),
+                    Some(SignatureType::SubkeyBinding | SignatureType::SubkeyRevocation)
+                ) && sig.verify_subkey_binding(key, &sub.key).is_ok()
+            },
+        )?;
+        // A subkey the primary key has not signed for is not part of the key.
+        if !merged.signatures.is_empty() {
+            out.public_subkeys.push(merged);
+        }
+    }
+    Ok(out)
+}
+
+/// Merges two copies of the same public key and returns the result armored.
+///
+/// The result has the user IDs, subkeys, self-signatures and revocations of both copies, so an
+/// old copy can never undo a revocation or remove a subkey. Only signatures the primary key made
+/// and that verify are kept; signatures from other people are dropped. Fails when the two have
+/// different primary keys.
+#[uniffi::export]
+pub fn merge_certificates(saved: String, incoming: String) -> Result<String, CoreError> {
+    merge(&read_cert(saved.as_bytes())?, &read_cert(incoming.as_bytes())?)?
+        .to_armored_string(ArmorOptions::default())
+        .map_err(|e| CoreError::invalid(format!("public key: {e}")))
 }
 
 /// Encrypts `plaintext` to all recipients and returns an armored message.

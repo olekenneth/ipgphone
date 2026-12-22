@@ -66,8 +66,8 @@ final class DecryptedContentTests: XCTestCase {
         XCTAssertEqual(sniff(Data().map { $0 }), ContentType(kind: .text, fileExtension: "txt"))
     }
 
-    func testSVGAndLargeTextAreFiles() {
-        XCTAssertEqual(sniff("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "tegning.svg").kind, .file)
+    func testSVGIsShownAsSourceAndLargeTextIsAFile() {
+        XCTAssertEqual(sniff("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "drawing.svg").kind, .text)
         let large = String(repeating: "a", count: ContentSniffer.maxInlineText + 1)
         XCTAssertEqual(sniff(large, "stor.txt").kind, .file)
     }
@@ -104,6 +104,25 @@ final class DecryptedItemTests: XCTestCase {
         XCTAssertEqual(html.kind, .html)
         XCTAssertTrue(html.name.hasSuffix(".html"))
         XCTAssertEqual(html.text, "<!doctype html><p>x")
+    }
+
+    func testOnlyInactiveContentOpensInQuickLook() {
+        func previewName(_ bytes: String, _ name: String?) -> String? {
+            DecryptedItem(data: Data(bytes.utf8), name: name).previewName
+        }
+        XCTAssertEqual(previewName("%PDF-1.7", "report.pdf"), "report.pdf")
+        XCTAssertEqual(previewName("GIF89a..", "cat.gif"), "cat.gif")
+        for name in [
+            "page.html", "page.xhtml", "drawing.svg", "feed.xml", "page.webarchive", "page.mht",
+            "letter.docx", "letter.doc", "sheet.xlsx", "slides.key", "notes.rtf", "archive.zip",
+            "notes.txt",
+        ] {
+            XCTAssertNil(previewName("<html>PK", name), name)
+        }
+        XCTAssertNil(previewName("<!doctype html><p>x", nil))
+        // Quick Look goes by the extension, so the sender's name must match the content.
+        XCTAssertEqual(previewName("%PDF-1.7", "page.html"), "page.html.pdf")
+        XCTAssertEqual(previewName("GIF89a..", "page.webarchive"), "page.webarchive.gif")
     }
 
     func testHTMLGetsPolicyFirst() {

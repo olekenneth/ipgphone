@@ -11,6 +11,8 @@ struct DecryptView: View {
     @State private var pickingFile = false
     @State private var lookingUp = false
     @State private var lookupError: String?
+    /// The signer's key from the keyserver, until the user confirms the import.
+    @State private var pendingSigner: PendingImport?
     /// The message ready for the card. Set while the PIN sheet is shown.
     @State private var prepared: PreparedDecryption?
     /// Set while the Secure Enclave decrypts (waiting for Face ID or passcode).
@@ -140,10 +142,15 @@ struct DecryptView: View {
                     present(try prepared.finish(cardResponse: response, knownKeys: store.keys))
                 }
             }
+            .sheet(item: $pendingSigner) { pending in
+                ImportConfirmSheet(pending: pending) { _ in verifyAgain() }
+            }
             .fileImporter(isPresented: $pickingFile, allowedContentTypes: Router.openableTypes) {
                 result in
                 if case .success(let url) = result { router.open(url, store: store) }
             }
+            // Covers the app in the app switcher while decrypted content is open.
+            .onChange(of: result) { PrivacyShield.shared.isNeeded = $0 != nil }
             .onChange(of: router.encryptedMessage) { _ in clearResult() }
             .onChange(of: router.encryptedFile) { _ in clearResult() }
             .onChange(of: scenePhase) { phase in
@@ -166,7 +173,7 @@ struct DecryptView: View {
             SignatureLine(summary: summary)
             if case .unknownSigner(let issuer) = summary {
                 Button {
-                    lookUpSigner(issuer, in: result)
+                    lookUpSigner(issuer)
                 } label: {
                     Label(
                         lookingUp ? "Fetching…" : "Search for the key on keys.openpgp.org",
@@ -257,6 +264,7 @@ struct DecryptView: View {
         showRawMIME = false
         error = nil
         lookupError = nil
+        pendingSigner = nil
         TemporaryFiles.removeAll()
     }
 
@@ -353,24 +361,38 @@ struct DecryptView: View {
         }
     }
 
-    /// Fetches the signer's key and verifies again with the plaintext in memory.
-    private func lookUpSigner(_ issuer: String, in decrypted: DecryptedMessage) {
+    /// Fetches the signer's key. It is stored only after the user has confirmed it.
+    private func lookUpSigner(_ issuer: String) {
         guard let url = KeyFetcher.keyserverURL(query: issuer) else { return }
         lookingUp = true
         lookupError = nil
         Task { @MainActor in
             defer { lookingUp = false }
             do {
-                try store.importKeys(try await KeyFetcher.fetch(url))
-                let status = try verifyDetached(
-                    data: decrypted.plaintext, signatures: decrypted.signatures,
-                    knownCerts: store.keys.map(\.info.armored))
-                result = DecryptedMessage(
-                    plaintext: decrypted.plaintext, fileName: decrypted.fileName,
-                    signature: status, signatures: decrypted.signatures)
+                let found = try parseCertificates(data: try await KeyFetcher.fetch(url))
+                    .filter { KeyFetcher.matches(issuer: issuer, $0) }
+                guard !found.isEmpty else { throw KeyFetcher.FetchError.notFound }
+                // The message may have been cleared while the key was fetched.
+                guard result != nil else { return }
+                pendingSigner = try store.previewImport(found)
             } catch {
                 lookupError = ErrorText.describe(error)
             }
+        }
+    }
+
+    /// Verifies the signature again with the plaintext in memory, after a key has come in.
+    private func verifyAgain() {
+        guard let decrypted = result else { return }
+        do {
+            let status = try verifyDetached(
+                data: decrypted.plaintext, signatures: decrypted.signatures,
+                knownCerts: store.keys.map(\.info.armored))
+            result = DecryptedMessage(
+                plaintext: decrypted.plaintext, fileName: decrypted.fileName,
+                signature: status, signatures: decrypted.signatures)
+        } catch {
+            lookupError = ErrorText.describe(error)
         }
     }
 }

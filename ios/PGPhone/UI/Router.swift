@@ -37,6 +37,8 @@ final class Router: ObservableObject {
     }
     /// A notice shown in a dialog, for example after a file has been opened.
     @Published var notice: String?
+    /// Keys from an opened file, shown in a sheet until the user confirms or cancels.
+    @Published var pendingImport: PendingImport?
     /// Set when the user taps "Reply". The Encrypt tab picks it up and clears it.
     @Published var reply: ReplyRequest?
 
@@ -71,9 +73,8 @@ final class Router: ObservableObject {
             tab = .decrypt
         case .publicKey:
             do {
-                let keys = try store.importKeys(data)
+                pendingImport = try store.previewImport(data)
                 tab = .keys
-                notice = ImportSummary.text(for: keys)
             } catch {
                 notice = ErrorText.describe(error)
             }

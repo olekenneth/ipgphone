@@ -32,6 +32,8 @@ struct EncryptView: View {
     @State private var error: String?
     @State private var copied = false
     @State private var picking = false
+    /// A recipient from a URL, until the user has said yes to adding it to the draft.
+    @State private var requested: StoredKey?
     @State private var loaded = false
     @FocusState private var editing: Bool
 
@@ -47,6 +49,8 @@ struct EncryptView: View {
         Recipients.ordered(store.keys, recent: store.prefs.recentRecipients)
             .filter { recipients.contains($0.id) }
     }
+
+    private var requestedTitle: String { requested?.title ?? "" }
 
     /// True when there is an encrypted or signed message or file to show.
     private var hasOutput: Bool { result != nil || encryptedURL != nil }
@@ -69,6 +73,17 @@ struct EncryptView: View {
             }
             .sheet(isPresented: $picking) {
                 RecipientPicker(selection: $recipients)
+            }
+            .confirmationDialog(
+                Text("Add \(requestedTitle) as a recipient?"),
+                isPresented: Binding(
+                    get: { requested != nil }, set: { if !$0 { requested = nil } }),
+                titleVisibility: .visible, presenting: requested
+            ) { key in
+                Button("Add recipient") { recipients.insert(key.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("A link asked for this. Everyone you add can read the message.")
             }
             .sheet(isPresented: $mailing) {
                 MailComposer(
@@ -505,6 +520,20 @@ struct EncryptView: View {
     private func takeReply() {
         guard let reply = router.reply else { return }
         router.reply = nil
+        // From a URL: a draft the user has started on is not given a new reader without asking.
+        if !reply.clearText, let recipient = reply.recipient,
+            let key = store.key(fingerprint: recipient)
+        {
+            switch RecipientRequest.decide(
+                recipient: key.id, selected: recipients, hasDraft: hasContent)
+            {
+            case .select: break
+            case .ask:
+                requested = key
+                return
+            case .nothing: return
+            }
+        }
         if reply.clearText {
             text = ""
             attachment = nil

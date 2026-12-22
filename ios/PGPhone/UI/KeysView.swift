@@ -11,6 +11,8 @@ struct KeysView: View {
     @State private var importing = false
     @State private var scanning = false
     @State private var creating = false
+    /// Keys that were fetched for the card, until the user confirms the import.
+    @State private var pending: PendingImport?
     /// The Secure Enclave key the user asked to delete, until it is confirmed.
     @State private var deleting: StoredKey?
 
@@ -52,6 +54,11 @@ struct KeysView: View {
             }
             .sheet(isPresented: $importing) {
                 ImportKeyView { keys in importNotice = ImportSummary.text(for: keys) }
+            }
+            .sheet(item: $pending) { pending in
+                ImportConfirmSheet(pending: pending) { keys in
+                    importNotice = ImportSummary.text(for: keys)
+                }
             }
             .sheet(isPresented: $scanning) {
                 ScanFingerprintSheet(expected: nil)
@@ -300,14 +307,16 @@ struct KeysView: View {
         Task { @MainActor in
             defer { fetching = false }
             do {
-                let keys = try store.importKeys(try await KeyFetcher.fetch(try url()))
-                if let key = keys.first,
-                    !keys.contains(where: { $0.contains(fingerprint: card.decryptionFingerprint) })
-                {
-                    notice = localized(
-                        "The key “%@” was imported, but it does not belong to this card.",
-                        key.title)
+                let found = try parseCertificates(data: try await KeyFetcher.fetch(try url()))
+                // Only the key the card asks for is offered.
+                let matching = found.filter {
+                    StoredKey(info: $0).contains(fingerprint: card.decryptionFingerprint)
                 }
+                guard !matching.isEmpty else {
+                    notice = localized("The key that was found does not belong to this card.")
+                    return
+                }
+                pending = try store.previewImport(matching)
             } catch {
                 notice = ErrorText.describe(error)
             }
@@ -326,6 +335,7 @@ struct KeyDetailView: View {
     @State private var copiedFingerprint = false
     @State private var showingQR = false
     @State private var scanning = false
+    @State private var pending: PendingImport?
 
     var body: some View {
         if let key = store.keys.first(where: { $0.id == fingerprint }) {
@@ -467,6 +477,11 @@ struct KeyDetailView: View {
                 Text(verbatim: DeviceKeyText.deleteWarning)
             }
         }
+        .sheet(item: $pending) { pending in
+            ImportConfirmSheet(pending: pending) { _ in
+                notice = localized("The key has been updated.")
+            }
+        }
         .sheet(isPresented: $showingQR) {
             FingerprintQRSheet(key: key)
         }
@@ -530,9 +545,13 @@ struct KeyDetailView: View {
                 // Only the same key is accepted. The verified badge stays.
                 let fresh = try parseCertificates(data: data)
                     .filter { $0.fingerprint == key.info.fingerprint }
-                guard let info = fresh.first else { throw KeyFetcher.FetchError.notFound }
-                try store.importKeys(Data(info.armored.utf8))
-                notice = localized("The key has been updated.")
+                guard !fresh.isEmpty else { throw KeyFetcher.FetchError.notFound }
+                let preview = try store.previewImport(fresh)
+                if preview.isUnchanged {
+                    notice = localized("The key is already up to date.")
+                } else {
+                    pending = preview
+                }
             } catch {
                 notice = ErrorText.describe(error)
             }
@@ -581,6 +600,8 @@ struct ImportKeyView: View {
     @State private var query = ""
     @State private var error: String?
     @State private var fetching = false
+    /// The keys that were read, until the user confirms the import.
+    @State private var pending: PendingImport?
     @FocusState private var editing: Bool
 
     private var isEmail: Bool { KeyFetcher.wkdURLs(email: query) != nil }
@@ -591,7 +612,7 @@ struct ImportKeyView: View {
                 Section {
                     PasteButton(payloadType: String.self) { strings in
                         let text = strings.joined(separator: "\n")
-                        Task { @MainActor in save(Data(text.utf8)) }
+                        Task { @MainActor in review(Data(text.utf8)) }
                     }
                     .labelStyle(.titleAndIcon)
                     Button {
@@ -645,11 +666,17 @@ struct ImportKeyView: View {
             }
             .navigationTitle("Import key")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(item: $pending) { pending in
+                ImportConfirmSheet(pending: pending) { keys in
+                    onImported(keys)
+                    dismiss()
+                }
+            }
             .fileImporter(isPresented: $pickingFile, allowedContentTypes: Router.openableTypes) {
                 result in
                 guard case .success(let url) = result else { return }
                 do {
-                    save(try Router.read(url))
+                    review(try Router.read(url))
                 } catch {
                     self.error = Router.describe(error)
                 }
@@ -662,11 +689,11 @@ struct ImportKeyView: View {
         }
     }
 
-    private func save(_ data: Data) {
+    /// Reads the keys and asks the user to confirm. Nothing is stored here.
+    private func review(_ data: Data) {
+        error = nil
         do {
-            let keys = try store.importKeys(data)
-            onImported(keys)
-            dismiss()
+            pending = try store.previewImport(data)
         } catch {
             self.error = ErrorText.describe(error)
         }
@@ -689,7 +716,7 @@ struct ImportKeyView: View {
         Task { @MainActor in
             defer { fetching = false }
             do {
-                save(try await KeyFetcher.fetch(url))
+                review(try await KeyFetcher.fetch(url))
             } catch {
                 self.error = ErrorText.describe(error)
             }
@@ -706,7 +733,7 @@ struct ImportKeyView: View {
             defer { fetching = false }
             do {
                 let keys = try await KeyFetcher.lookupWKD(email: email)
-                save(Data(keys.map(\.armored).joined(separator: "\n").utf8))
+                review(Data(keys.map(\.armored).joined(separator: "\n").utf8))
             } catch {
                 self.error = ErrorText.describe(error)
             }

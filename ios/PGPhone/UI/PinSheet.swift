@@ -114,10 +114,14 @@ struct PinSheet: View {
         guard !working, pin.utf8.count >= 6 else { return }
         pinFocused = false
         error = nil
-        let pinData = Data(pin.utf8)
         working = true
         Task { @MainActor in
-            defer { working = false }
+            var pinData = Data(pin.utf8)
+            defer {
+                // The app's own copy is zeroed. The Swift string in the field cannot be zeroed.
+                pinData.resetBytes(in: pinData.startIndex..<pinData.endIndex)
+                working = false
+            }
             do {
                 try await action(pinData, allowLastAttempt)
                 pin = ""
@@ -129,8 +133,10 @@ struct PinSheet: View {
             } catch CardError.lastAttempt {
                 confirmLastAttempt = true
             } catch {
-                if let cardError = error as? CardError {
-                    if case .wrongPin = cardError { pin = "" }
+                // The PIN must not linger after an error. Only on the last attempt (above) is it
+                // kept, because the user confirms and sends the same PIN.
+                pin = ""
+                if error is CardError {
                     // The counter may have changed. Hide it until the card has been read again.
                     store.card = nil
                 }
