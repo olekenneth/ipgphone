@@ -1,0 +1,48 @@
+# Weekly dependency updates. Security updates also arrive immediately
+# (Dependabot security updates are enabled in the repository).
+#
+# YubiKit (Swift Package Manager in the Xcode project) is not supported by Dependabot without a
+# Package.swift. It is pinned with exactVersion in ios/project.yml and checked manually.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Dependencies"
+    groups:
+      # Small updates in one PR. Larger versions (0.x → 0.y) come separately.
+      rust-patch:
+        update-types: [patch]
+      # rPGP and RustCrypto are interdependent and must be updated together.
+      rustcrypto:
+        patterns: [pgp, rsa, p256, p384, ed25519-dalek, x25519-dalek, sha1, sha2, rand]
+        update-types: [minor, major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "CI"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # fastlane for uploading to App Store Connect (scripts/appstore-push.sh).
+  - package-ecosystem: bundler
+    directory: /appstore
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "Dependencies"
+    groups:
+      fastlane:
+        patterns: ["*"]

@@ -1,0 +1,11 @@
+iPGPhone works with the OpenPGP applet on a YubiKey (NFC or USB-C). The private key stays on the YubiKey, so decrypting and signing with it require a physical key and its PIN.
+
+To test without a YubiKey:
+1. Open Keys > Add > Create key, enter a name and email, and confirm with Face ID or the passcode. This creates an OpenPGP key whose private keys stay in the Secure Enclave.
+2. Open Encrypt, keep "Also encrypt to me" on, type some text and tap Encrypt. Copy the result.
+3. Open Decrypt, paste the message and tap Decrypt. Confirm with Face ID or the passcode, and the text is shown.
+4. Signing works the same way: turn on "Sign" in Encrypt.
+
+Key lookup (Keys > Add > Import key) uses keys.openpgp.org or WKD, for example with the email address of someone who has published a key there.
+
+The app uses only standard OpenPGP algorithms (RFC 4880) and is not offered in France. No account, no data collection.

@@ -1,0 +1,23 @@
+iPGPhone decifra e firma messaggi OpenPGP con la chiave sulla tua YubiKey. Avvicinala al tuo iPhone o collegala alla porta USB-C. La chiave privata non lascia mai la YubiKey.
+
+DECIFRA
+• Incolla un messaggio cifrato o apri un file .asc, .gpg o .pgp da File, Mail o dal menu Condividi.
+• Prima che tu inserisca il PIN, l’app mostra per chi è cifrato il messaggio e quanti tentativi restano.
+• Testi, immagini, PDF, video ed email cifrate (PGP/MIME) con allegati vengono mostrati direttamente nell’app.
+• Le firme vengono verificate e mostrano chi ha firmato.
+
+CIFRA E FIRMA
+• Cifra testi, file e immagini per una o più chiavi pubbliche salvate.
+• Firma con la tua YubiKey, con o senza cifratura.
+• Copia il risultato o invialo direttamente come email.
+• Condividi testo da altre app e cifralo nel menu Condividi.
+
+CHIAVI
+• Leggi la tua YubiKey e scarica la chiave pubblica corrispondente.
+• Trova le chiavi di altre persone su keys.openpgp.org o tramite WKD, importale da un file o verificale scansionando l’impronta digitale come codice QR.
+• Non hai una YubiKey? Crea una chiave che resta nella Secure Enclave del tuo iPhone e si conferma con Face ID.
+
+PRIVACY
+Nessun account, nessun tracciamento e nessuna analisi. Le tue chiavi restano sul telefono. L’app va online solo quando cerchi una chiave. Il testo decifrato non viene mai salvato sul dispositivo e il testo copiato viene cancellato dagli appunti dopo 90 secondi.
+
+Usa l’applet OpenPGP delle chiavi YubiKey Serie 5 tramite NFC o USB-C, con chiavi RSA, Curve25519 e NIST P-256/P-384. Compatibile con GnuPG e altri software OpenPGP.

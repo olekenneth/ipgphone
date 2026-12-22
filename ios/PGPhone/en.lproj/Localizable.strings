@@ -1,0 +1,2 @@
+/* English is the development language: the strings in the code are used as they are. This
+   file exists so iOS counts English as a language the app has. */

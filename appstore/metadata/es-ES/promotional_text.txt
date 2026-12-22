@@ -1,0 +1,1 @@
+Descifra y firma mensajes OpenPGP con tu YubiKey por NFC o USB-C. Sin cuenta, sin rastreo.

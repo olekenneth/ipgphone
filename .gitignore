@@ -1,0 +1,25 @@
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor backups and swap files
+*~
+*.swp
+*.swo
+
+# Rust
+/target/
+
+# Generated bindings and iOS artifacts
+/ios/PGPhoneCoreFFI.xcframework/
+/ios/Generated/
+xcuserdata/
+*.xcuserstate
+__pycache__/
+
+# App Store: screenshots come from CI, gems are installed locally
+/appstore/screenshots/
+/appstore/vendor/
+/appstore/.bundle/
+/build/

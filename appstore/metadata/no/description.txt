@@ -1,0 +1,23 @@
+iPGPhone dekrypterer og signerer OpenPGP-meldinger med nøkkelen på YubiKey-en din. Du holder den mot iPhonen eller setter den i USB-C-porten. Den private nøkkelen forlater aldri YubiKey-en.
+
+DEKRYPTER
+• Lim inn en kryptert melding eller åpne en .asc-, .gpg- eller .pgp-fil fra Filer, Mail eller delingsarket.
+• Appen viser hvem meldingen er kryptert til før du skriver PIN-koden, og viser hvor mange forsøk som er igjen.
+• Dekryptert tekst, bilder, PDF, video og krypterte e-poster (PGP/MIME) med vedlegg vises direkte i appen.
+• Signaturer sjekkes, og du ser hvem som signerte.
+
+KRYPTER OG SIGNER
+• Krypter tekst, filer og bilder til én eller flere lagrede offentlige nøkler.
+• Signer med YubiKey-en, med eller uten kryptering.
+• Kopier resultatet eller send det rett som e-post.
+• Del tekst fra andre apper og krypter den i delingsarket.
+
+NØKLER
+• Les YubiKey-en og hent den offentlige nøkkelen som hører til.
+• Finn andres nøkler på keys.openpgp.org eller med WKD, importer fra fil, eller skann fingeravtrykket som QR-kode for å verifisere dem.
+• Har du ikke YubiKey, kan du lage en nøkkel som ligger i Secure Enclave på iPhonen og bekreftes med Face ID.
+
+PERSONVERN
+Ingen konto, ingen sporing og ingen analyse. Nøklene ligger på telefonen. Appen kobler seg bare til nett når du selv slår opp en nøkkel. Dekryptert tekst lagres aldri på disk, og kopiert tekst forsvinner fra utklippstavlen etter 90 sekunder.
+
+Appen bruker OpenPGP-appleten på YubiKey 5-serien over NFC eller USB-C, med RSA-, Curve25519- og NIST P-256/P-384-nøkler. Den er kompatibel med GnuPG og andre OpenPGP-programmer.

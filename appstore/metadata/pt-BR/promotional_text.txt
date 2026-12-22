@@ -1,0 +1,1 @@
+Descriptografe e assine mensagens OpenPGP com sua YubiKey via NFC ou USB-C. Sem conta, sem rastreamento.

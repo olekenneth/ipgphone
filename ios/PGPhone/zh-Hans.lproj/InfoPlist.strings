@@ -1,0 +1,5 @@
+"NFCReaderUsageDescription" = "iPGPhone 使用 NFC 与你 YubiKey 上的 OpenPGP 密钥通信。";
+"CFBundleDisplayName" = "iPGPhone";
+"NSCameraUsageDescription" = "iPGPhone 使用相机扫描含有他人指纹的 QR 码，以便你核对密钥是否正确。";
+"NSPhotoLibraryAddUsageDescription" = "在你要求时，iPGPhone 会将解密后的照片和视频存储到“照片”。";
+"NSFaceIDUsageDescription" = "iPGPhone 使用 Face ID 确认是你本人在使用此 iPhone 上的私钥。";

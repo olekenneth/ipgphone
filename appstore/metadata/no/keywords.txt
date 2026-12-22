@@ -1,0 +1,1 @@
+PGP,GPG,OpenPGP,YubiKey,kryptering,e-post,signering,NFC,sikkerhet,personvern,smartkort,nøkkel

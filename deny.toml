@@ -1,0 +1,50 @@
+# cargo-deny: known vulnerabilities (RustSec), licences and sources for the Rust dependencies.
+# Runs in .github/workflows/security.yml and locally with `cargo deny check`.
+
+[graph]
+# Only the targets the app is built for, plus Linux for tests and binding generation.
+targets = [
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
+]
+
+[advisories]
+# Unmaintained crates are errors, except those exempted below with a reason.
+unmaintained = "all"
+ignore = [
+    # basic-toml is only used by UniFFI to read uniffi.toml while building the bindings
+    # (uniffi_bindgen/uniffi_build), not in the app. No known vulnerability; remove when UniFFI
+    # switches TOML library.
+    { id = "RUSTSEC-2026-0374", reason = "build tooling only (UniFFI), not in the app" },
+]
+
+[licenses]
+# All must be compatible with GPL-3.0-or-later (the app).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "Zlib",
+    "MPL-2.0",
+    "Unicode-3.0",
+    # libbz2-rs-sys (bzip2 in rPGP): BSD-like, GPL-compatible.
+    "bzip2-1.0.6",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# Our own crates (publish = false) are not checked against the list.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

@@ -1,0 +1,1 @@
+Dekrypter og signer OpenPGP-meldinger med YubiKey over NFC eller USB-C. Ingen konto, ingen sporing.

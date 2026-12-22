@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["core", "uniffi-bindgen"]
+
+# The dependencies (RSA key generation in the tests) are very slow without optimisation.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+# Not panic = "abort": UniFFI turns a panic into a Swift error instead of crashing the app.
+strip = "debuginfo"

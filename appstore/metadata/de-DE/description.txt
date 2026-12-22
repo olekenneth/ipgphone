@@ -1,0 +1,23 @@
+iPGPhone entschlüsselt und signiert OpenPGP-Nachrichten mit dem Schlüssel auf deinem YubiKey. Halte ihn an dein iPhone oder stecke ihn in den USB-C-Anschluss. Der private Schlüssel verlässt den YubiKey nie.
+
+ENTSCHLÜSSELN
+• Füge eine verschlüsselte Nachricht ein oder öffne eine .asc-, .gpg- oder .pgp-Datei aus „Dateien“, Mail oder dem Teilen-Menü.
+• Bevor du deine PIN eingibst, zeigt die App, für wen die Nachricht verschlüsselt ist und wie viele Versuche noch übrig sind.
+• Entschlüsselte Texte, Bilder, PDFs, Videos und verschlüsselte E-Mails (PGP/MIME) mit Anhängen werden direkt in der App angezeigt.
+• Signaturen werden geprüft, und du siehst, wer signiert hat.
+
+VERSCHLÜSSELN UND SIGNIEREN
+• Verschlüssle Texte, Dateien und Bilder für einen oder mehrere gespeicherte öffentliche Schlüssel.
+• Signiere mit deinem YubiKey, mit oder ohne Verschlüsselung.
+• Kopiere das Ergebnis oder sende es direkt als E-Mail.
+• Teile Text aus anderen Apps und verschlüssle ihn im Teilen-Menü.
+
+SCHLÜSSEL
+• Lies deinen YubiKey aus und lade den passenden öffentlichen Schlüssel.
+• Finde Schlüssel anderer Personen auf keys.openpgp.org oder über WKD, importiere sie aus einer Datei oder verifiziere sie, indem du den Fingerabdruck als QR-Code scannst.
+• Kein YubiKey? Erstelle einen Schlüssel, der in der Secure Enclave deines iPhone bleibt und mit Face ID bestätigt wird.
+
+DATENSCHUTZ
+Kein Account, kein Tracking und keine Analyse. Deine Schlüssel bleiben auf deinem Telefon. Die App geht nur online, wenn du einen Schlüssel suchst. Entschlüsselter Text wird nie auf dem Gerät gespeichert, und kopierter Text wird nach 90 Sekunden aus der Zwischenablage gelöscht.
+
+Nutzt das OpenPGP-Applet auf Schlüsseln der YubiKey 5 Serie über NFC oder USB-C, mit RSA-, Curve25519- und NIST P-256/P-384-Schlüsseln. Kompatibel mit GnuPG und anderer OpenPGP-Software.
