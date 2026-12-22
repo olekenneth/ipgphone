@@ -44,7 +44,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Rust
-        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+        run: rustup toolchain install --no-self-update # the version in rust-toolchain.toml
       - name: GnuPG (cross-check in the signing tests)
         run: sudo apt-get install -y --no-install-recommends gnupg
       - name: Tests

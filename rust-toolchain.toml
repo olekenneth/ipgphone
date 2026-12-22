@@ -1,0 +1,6 @@
+# The version the app is built with, here, in GitHub Actions and in Xcode Cloud. rPGP 0.23 needs
+# at least 1.89. Raise it on purpose, after the checks in AGENTS.md have passed.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy"]

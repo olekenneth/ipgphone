@@ -20,7 +20,7 @@ trap 'rm -rf "$headers"' EXIT
 args=()
 for target in "${targets[@]}"; do
   rustup target add "$target" >/dev/null
-  cargo rustc -p pgphone-core --lib --release --target "$target" --crate-type staticlib
+  cargo rustc --locked -p pgphone-core --lib --release --target "$target" --crate-type staticlib
   args+=(-library "target/$target/release/libpgphone_core.a" -headers "$headers")
 done
 
