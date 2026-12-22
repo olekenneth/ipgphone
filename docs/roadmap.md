@@ -19,10 +19,11 @@ in updates.
 
 ## Phase 1 – Launch blockers (security)
 
-**Status 22 December 2026:** 1.2, 1.3 and the items marked *done on branch* in phases 2 and 3 are
+**Status 22 December 2026:** 1.2, 1.3 and the items marked *done* in phases 2 and 3 are
 implemented on `security/hardening-v1`, which replaces `security/swift-v1`. The Rust and `Logic/`
 tests pass on Linux, and Xcode Cloud compiled the app (build 54). Its workflow does not run
-`PGPhoneTests`. What is left before merging is the device checks in phase 4.
+`PGPhoneTests`. The owner tested build 54 on a device the same
+day and reported that everything works, and the branch was merged to `main`.
 
 ### 1.1 H1 – Own key can be taken over by an imported key
 
@@ -83,15 +84,15 @@ un-revokes the key, and the "verified" mark survives.
 
 | ID | Item | Fix | Verify |
 |---|---|---|---|
-| L5 | *Done on branch.* PIN left in memory after errors | On `security/swift-v1`: the PIN field is cleared on every error except "last attempt", and the app's `Data` copy is zeroed. **Owner decides on device:** the user must retype the PIN when NFC contact drops. Alternative: clear only when the card answered | Device test of a dropped NFC session |
-| M4 | *Done on branch.* Quick Look is offered for every decrypted file type (HTML, SVG, web archives, Office) | Offer Quick Look only for PDF, images, video and plain text. Show HTML/SVG/XML as source or in the locked-down HTML view; other types only "Save to Files" | `PGPhoneTests` for the type allowlist in `DecryptedContent` |
-| L1 | *Done on branch.* `ipgphone://encrypt?to=` replaces the recipients under a draft | Add the recipient instead of replacing, or ask when the draft is not empty | `PGPhoneTests` on the router decision |
-| L4 | *Done on branch.* Plaintext can end up in the app switcher snapshot | Cover decrypted content when the scene becomes `.inactive` | Device test |
-| L8 | *Done on branch.* The 2 MB key-fetch limit is checked after the whole download | Stream with `URLSession.bytes(for:)` and stop at the limit; reject a larger `Content-Length` early | `PGPhoneTests` with a fake `URLProtocol` |
-| L9 | *Done on branch.* The share extension preselects last time's recipients | Start empty, or show the preselected recipients prominently before encrypting | Device test |
-| L2 | *Done on branch.* MD5 and SHA-1 data signatures are accepted | Reject MD5 always and SHA-1 for data signatures in `verify.rs` (judge returns Invalid) | Rust tests with fixtures signed with `--digest-algo SHA1/MD5` |
-| Info | *Done on branch.* Third-party keyboards see typed plaintext | Refuse custom keyboards in the app (`application(_:shouldAllowExtensionPointIdentifier:)`) | Device test |
-| Info | *Done on branch.* "Copy link" uses the general pasteboard without `localOnly` | Use `Clipboard` with `localOnly` | Code review |
+| L5 | *Done.* PIN left in memory after errors | On `security/swift-v1`: the PIN field is cleared on every error except "last attempt", and the app's `Data` copy is zeroed. **Owner decides on device:** the user must retype the PIN when NFC contact drops. Alternative: clear only when the card answered | Device test of a dropped NFC session |
+| M4 | *Done.* Quick Look is offered for every decrypted file type (HTML, SVG, web archives, Office) | Offer Quick Look only for PDF, images, video and plain text. Show HTML/SVG/XML as source or in the locked-down HTML view; other types only "Save to Files" | `PGPhoneTests` for the type allowlist in `DecryptedContent` |
+| L1 | *Done.* `ipgphone://encrypt?to=` replaces the recipients under a draft | Add the recipient instead of replacing, or ask when the draft is not empty | `PGPhoneTests` on the router decision |
+| L4 | *Done.* Plaintext can end up in the app switcher snapshot | Cover decrypted content when the scene becomes `.inactive` | Device test |
+| L8 | *Done.* The 2 MB key-fetch limit is checked after the whole download | Stream with `URLSession.bytes(for:)` and stop at the limit; reject a larger `Content-Length` early | `PGPhoneTests` with a fake `URLProtocol` |
+| L9 | *Done.* The share extension preselects last time's recipients | Start empty, or show the preselected recipients prominently before encrypting | Device test |
+| L2 | *Done.* MD5 and SHA-1 data signatures are accepted | Reject MD5 always and SHA-1 for data signatures in `verify.rs` (judge returns Invalid) | Rust tests with fixtures signed with `--digest-algo SHA1/MD5` |
+| Info | *Done.* Third-party keyboards see typed plaintext | Refuse custom keyboards in the app (`application(_:shouldAllowExtensionPointIdentifier:)`) | Device test |
+| Info | *Done.* "Copy link" uses the general pasteboard without `localOnly` | Use `Clipboard` with `localOnly` | Code review |
 | Follow-up | SHA-1 and MD5 self-signatures on keys are accepted as rPGP allows them | Decide on a cut-off date for SHA-1, as other OpenPGP software has. Rejecting all of them breaks old keys | Rust tests with old keys |
 | Info | Secure Enclave key access class | Consider `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly`, so keys go away if the passcode is removed. Owner decision: it destroys the key in that case | Device test |
 
@@ -102,7 +103,7 @@ L1 touches `EncryptView` (the full-screen composer with recipient chips) and `Ro
 
 | ID | Item | Fix |
 |---|---|---|
-| L6 | *Done on branch.* The shipped binary is built with an unpinned Rust toolchain fetched with `curl \| sh` | Add `rust-toolchain.toml` with a fixed version (≥ 1.89, required by rPGP 0.23). Add `--locked` to `cargo rustc` in `scripts/build-xcframework.sh`. In `ios/ci_scripts/ci_post_clone.sh`, download a pinned `rustup-init` and check its SHA-256 before running it |
+| L6 | *Done.* The shipped binary is built with an unpinned Rust toolchain fetched with `curl \| sh` | Add `rust-toolchain.toml` with a fixed version (≥ 1.89, required by rPGP 0.23). Add `--locked` to `cargo rustc` in `scripts/build-xcframework.sh`. In `ios/ci_scripts/ci_post_clone.sh`, download a pinned `rustup-init` and check its SHA-256 before running it |
 | – | Dependabot PRs #2 (rubyzip 3) and #3 (excon 1.5) for fastlane. Their checks are red only because Actions is blocked | Both are major versions. Merge only if `bundle exec fastlane --version` and a `scripts/appstore-push.sh` dry run still work. Consider Ruby ≥ 3.3, which fastlane will soon require |
 | – | YubiKit is pinned to 1.5.0 and not covered by Dependabot | Check releases by hand each month |
 | – | GitHub secret scanning | Owner decision (may cost money for a private repository; free once public) |
@@ -111,22 +112,26 @@ L1 touches `EncryptView` (the full-screen composer with recipient chips) and `Ro
 
 Nothing below can be checked without an iPhone and a YubiKey. Record the result here with the date.
 
-- [ ] Phase 5 (decrypted content views) and phase 6 (Secure Enclave keys) end to end.
-- [ ] rPGP 0.23 regression: decrypt, sign, verify and encrypt with RSA, cv25519 and P-256 keys,
+The checked items were reported as working by the owner on build 54 (22 December 2026), with the
+owner's own keys. The PIN being cleared after a dropped NFC session (L5) is accepted. The two open
+items need special messages or card setups and have not been confirmed separately.
+
+- [x] Phase 5 (decrypted content views) and phase 6 (Secure Enclave keys) end to end.
+- [x] rPGP 0.23 regression: decrypt, sign, verify and encrypt with RSA, cv25519 and P-256 keys,
       over NFC and USB-C.
 - [ ] Signature rules: a message signed by a revoked subkey shows as invalid; an old signature from
       an expired subkey shows as valid.
-- [ ] Security fixes from phases 1 and 2:
-  - [ ] The import sheet from all entry points: opened file, unknown signer, address on the card,
+- [x] Security fixes from phases 1 and 2:
+  - [x] The import sheet from all entry points: opened file, unknown signer, address on the card,
         keys.openpgp.org, paste, WKD and "Update from keyserver". Cancel stores nothing. Also open a
         key file while another sheet is showing.
-  - [ ] First run: read the YubiKey, fetch the key, turn on "Use as my key".
-  - [ ] The cover shows in the app switcher with decrypted content open, also over the full-screen
+  - [x] First run: read the YubiKey, fetch the key, turn on "Use as my key".
+  - [x] The cover shows in the app switcher with decrypted content open, also over the full-screen
         HTML view and Quick Look, and goes away after Face ID and NFC.
-  - [ ] A third-party keyboard cannot be chosen in the app.
-  - [ ] The PIN field is empty after a dropped NFC session (L5: decide whether that is acceptable).
-  - [ ] `ipgphone://encrypt?to=` asks when there is a draft.
-  - [ ] The share sheet starts without recipients.
+  - [x] A third-party keyboard cannot be chosen in the app.
+  - [x] The PIN field is empty after a dropped NFC session (L5: decide whether that is acceptable).
+  - [x] `ipgphone://encrypt?to=` asks when there is a draft.
+  - [x] The share sheet starts without recipients.
 - [ ] Known limitations in `docs/design.md`: KDF-DO on a real card, touch policy over NFC, USB-C
       with the smartcard entitlement, P-521.
 
