@@ -157,6 +157,28 @@ final class KeysAndMessagesTests: XCTestCase {
         XCTAssertEqual(TemporaryFiles.decryptedName(fromMessage: nil, sourceName: nil), "Decrypted")
     }
 
+    /// A message to a recipient and to the user opens with the user's key, also when the
+    /// recipient's key comes first in the list.
+    func testAMessageToMeAndSomeoneElseOpensWithMyKey() throws {
+        let recipient = try Fixture.key("cv25519")
+        let own = try Fixture.key("rsa2048")
+        let message = try encryptData(
+            data: Data("hei".utf8), fileName: "",
+            recipientCerts: [recipient.info.armored, own.info.armored], armored: true)
+
+        let stored = [recipient, own]
+        // Without knowing whose keys they are, the first match is taken: the recipient's.
+        XCTAssertEqual(try Messages.prepare(data: message, keys: stored).key.id, recipient.id)
+
+        let ordered = DeviceKeys.preferred(stored, records: [], mine: [own.id])
+        XCTAssertEqual(ordered.map(\.id), [own.id, recipient.id])
+        XCTAssertEqual(try Messages.prepare(data: message, keys: ordered).key.id, own.id)
+        // An own key that is not stored changes nothing.
+        XCTAssertEqual(
+            DeviceKeys.preferred(stored, records: [], mine: ["FF"]).map(\.id),
+            [recipient.id, own.id])
+    }
+
     func testBinaryFileRoundTripKeepsName() throws {
         let key = try Fixture.key("rsa2048")
         let data = Data((0..<1000).map { UInt8($0 % 251) })

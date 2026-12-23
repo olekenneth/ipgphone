@@ -41,9 +41,12 @@ final class KeyStore: ObservableObject {
     }
 
     /// The keys with those on this device first, so a message to several of your keys
-    /// opens without a YubiKey when possible.
+    /// opens without a YubiKey when possible, then the own key and the key of the card read
+    /// last, and other people's keys at the end.
     var keysForDecryption: [StoredKey] {
-        DeviceKeys.preferred(keys, records: deviceRecords)
+        let cardKey = card.flatMap { key(for: $0.info)?.id }
+        return DeviceKeys.preferred(
+            keys, records: deviceRecords, mine: [ownKeyFingerprint, cardKey].compactMap { $0 })
     }
 
     /// Creates a new key in the Secure Enclave and stores the public key. Becomes the own key

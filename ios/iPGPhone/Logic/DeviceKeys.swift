@@ -255,8 +255,16 @@ struct DeviceKeys {
         Self.preferred(keys, records: records())
     }
 
-    static func preferred(_ keys: [StoredKey], records: [DeviceKeyRecord]) -> [StoredKey] {
+    /// After the keys on this device come the user's other keys (`mine`: the own key and the key
+    /// of the card read last), and only then the rest. The rest are mostly other people's keys:
+    /// a message the user encrypted to a recipient and to themselves must be opened with the
+    /// user's key, not ask for the PIN of a key the user does not have.
+    static func preferred(
+        _ keys: [StoredKey], records: [DeviceKeyRecord], mine: [String] = []
+    ) -> [StoredKey] {
         let device = Set(records.map(\.fingerprint))
-        return keys.filter { device.contains($0.id) } + keys.filter { !device.contains($0.id) }
+        let mine = Set(mine).subtracting(device)
+        return keys.filter { device.contains($0.id) } + keys.filter { mine.contains($0.id) }
+            + keys.filter { !device.contains($0.id) && !mine.contains($0.id) }
     }
 }
