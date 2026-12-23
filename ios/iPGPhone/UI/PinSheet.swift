@@ -97,7 +97,7 @@ struct PinSheet: View {
             }
         }
         .interactiveDismissDisabled(working)
-        .sheetSize(height: 380)
+        .sheetSize(height: 420)
     }
 
     private func start(allowLastAttempt: Bool) {

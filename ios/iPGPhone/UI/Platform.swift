@@ -55,10 +55,16 @@ extension View {
 
     /// The size of a sheet on the Mac, where a sheet is as small as its content allows. On iOS the
     /// system decides.
+    ///
+    /// Also gives the forms in the sheet the grouped style of the main window. A sheet does not
+    /// inherit the window's form style, and the Mac's default puts the labels in a column to the
+    /// left of the fields and leaves the form at its smallest size in the middle of the sheet.
     func sheetSize(width: CGFloat = 480, height: CGFloat = 520) -> some View {
         #if os(macOS)
         return frame(
-            minWidth: width, idealWidth: width, minHeight: height, idealHeight: height)
+            minWidth: width, idealWidth: width, minHeight: height, idealHeight: height
+        )
+        .formStyle(.grouped)
         #else
         return self
         #endif
