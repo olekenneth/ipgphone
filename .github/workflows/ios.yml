@@ -1,4 +1,4 @@
-# Builds the app and runs the tests in an iPhone simulator.
+# Builds the iPhone app and runs the tests in an iPhone simulator, and builds the Mac app.
 #
 # Started manually (Actions → iOS → Run workflow, or `gh workflow run ios.yml`), not on every
 # push: macOS minutes count ten times against the quota in a private repository.
@@ -55,6 +55,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee device.log | grep -E "error|BUILD" || true
           grep -q "BUILD SUCCEEDED" device.log
+
+      - name: Build for Mac (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/PGPhone.xcodeproj -scheme PGPhoneMac \
+            -destination "generic/platform=macOS" \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee mac.log | grep -E "error|BUILD" || true
+          grep -q "BUILD SUCCEEDED" mac.log
 
       - name: Build log
         if: failure()

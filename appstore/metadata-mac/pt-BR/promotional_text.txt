@@ -1,0 +1,1 @@
+Descriptografe e assine mensagens OpenPGP com a YubiKey conectada ao seu Mac. Sem conta, sem rastreamento.

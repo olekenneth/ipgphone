@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "%@を受信者に追加しますか？";
 "Add recipient" = "受信者を追加";
 "A link asked for this. Everyone you add can read the message." = "リンクからの要求です。追加した全員がメッセージを読むことができます。";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "メッセージがYubiKeyの鍵宛ての場合は、次のステップでPINを入力します。メッセージは先に確認されるため、開けないメッセージでPINの試行回数が消費されることはありません。このMacの鍵宛ての場合は、Touch IDまたはパスワードで確認します。";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "YubiKeyがない場合は、「鍵」でこのMac上に鍵を作成できます。その場合、秘密鍵はSecure Enclaveに保管されます。";
+"No YubiKey found. Connect it to the Mac and try again." = "YubiKeyが見つかりません。Macに接続してからやり直してください。";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "「インポート」をクリックするまで何も保存されません。鍵を信頼する前に、所有者とフィンガープリントを照合してください。";
+"Private key on this Mac" = "このMac上の秘密鍵";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "PINを入力せずに、シリアル番号、PINの状態、フィンガープリントを読み取ります。先にYubiKeyをMacに接続してください。";
+"Save as…" = "別名で保存…";
+"Saved." = "保存しました。";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "先にMacにログインパスワードを設定してください。鍵はTouch IDまたはパスワードで保護されます。";
+"Signed with the key on this Mac" = "このMacの鍵で署名";
+"The PIN is sent only once and is not stored." = "PINは1回だけ送信され、保存されません。";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "内容は保存されずに表示されます。プレビュー、保存、共有を行うと、アプリ内に一時的に書き込まれ、メッセージを消去するかアプリを終了すると削除されます。";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "ファイルはアプリ内に一時的にのみ保持され、アプリを終了すると削除されます。";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "秘密鍵はSecure Enclaveに保管され、読み出し、バックアップ、移動はできません。新しいMacには移行されず、Macを紛失または消去すると失われます。使用するたびにTouch IDまたはパスワードで確認します。";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "秘密鍵はもうこのデバイスにありません。Secure Enclave内の鍵は新しいMacに移行されません。";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "Touch IDまたはパスワードで確認します。作成後、鍵の詳細から公開鍵を共有すると、他の人があなた宛てに暗号化できるようになります。";
+"create a new key on this Mac" = "このMacで新しい鍵を作成";
+"decrypt the message with the key “%@”" = "鍵「%@」でメッセージを復号";
+"sign with the key “%@”" = "鍵「%@」で署名";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "「ファイルとして共有」では、メッセージを.ascファイルとして送信します。受信者はiPGPhoneで直接開けます。";

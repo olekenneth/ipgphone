@@ -20,6 +20,7 @@ __pycache__/
 
 # App Store: screenshots come from CI, gems are installed locally
 /appstore/screenshots/
+/appstore/screenshots-mac/
 /appstore/vendor/
 /appstore/.bundle/
 /build/

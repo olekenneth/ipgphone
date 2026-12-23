@@ -42,11 +42,14 @@ struct KeysView: View {
                         } label: {
                             Label("Create key", systemImage: "key.viewfinder")
                         }
+                        // Scanning uses the camera, which only the iPhone app does.
+                        #if os(iOS)
                         Button {
                             scanning = true
                         } label: {
                             Label("Scan fingerprint", systemImage: "qrcode.viewfinder")
                         }
+                        #endif
                     } label: {
                         Label("Add", systemImage: "plus")
                     }
@@ -60,9 +63,11 @@ struct KeysView: View {
                     importNotice = ImportSummary.text(for: keys)
                 }
             }
+            #if os(iOS)
             .sheet(isPresented: $scanning) {
                 ScanFingerprintSheet(expected: nil)
             }
+            #endif
             .sheet(isPresented: $creating) {
                 CreateKeyView { key in
                     importNotice = localized("The key “%@” was created.", key.title)
@@ -98,7 +103,7 @@ struct KeysView: View {
         } header: {
             Text("OpenPGP card")
         } footer: {
-            Text("Reads the serial number, PIN status and fingerprints without entering the PIN. Use USB-C, or hold the YubiKey against the top of the iPhone.")
+            Text(verbatim: DeviceText.readCardNote)
         }
     }
 
@@ -228,10 +233,10 @@ struct KeysView: View {
                                     .background(Capsule().fill(Color.accentColor.opacity(0.15)))
                             }
                             if store.isDeviceKey(key) {
-                                Image(systemName: "iphone")
+                                Image(systemName: DeviceText.deviceSymbol)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                    .accessibilityLabel(Text("Private key on this iPhone"))
+                                    .accessibilityLabel(Text(verbatim: DeviceText.privateKeyOnDevice))
                             }
                         }
                         if key.canEncrypt {
@@ -384,7 +389,11 @@ struct KeyDetailView: View {
             }
             if store.isDeviceKey(key) {
                 Section {
-                    Label("Private key on this iPhone", systemImage: "iphone")
+                    Label {
+                        Text(verbatim: DeviceText.privateKeyOnDevice)
+                    } icon: {
+                        Image(systemName: DeviceText.deviceSymbol)
+                    }
                 } header: {
                     Text("Secure Enclave")
                 } footer: {
@@ -397,11 +406,13 @@ struct KeyDetailView: View {
                     isOn: Binding(
                         get: { key.verified },
                         set: { store.setVerified(key, $0) }))
+                #if os(iOS)
                 Button {
                     scanning = true
                 } label: {
                     Label("Scan QR code and compare", systemImage: "qrcode.viewfinder")
                 }
+                #endif
                 Button {
                     showingQR = true
                 } label: {
@@ -456,7 +467,7 @@ struct KeyDetailView: View {
             }
         }
         .navigationTitle(Text(verbatim: key.title))
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineNavigationTitle()
         .confirmationDialog(
             "Delete the key?", isPresented: $confirmDelete, titleVisibility: .visible
         ) {
@@ -485,9 +496,11 @@ struct KeyDetailView: View {
         .sheet(isPresented: $showingQR) {
             FingerprintQRSheet(key: key)
         }
+        #if os(iOS)
         .sheet(isPresented: $scanning) {
             ScanFingerprintSheet(expected: key)
         }
+        #endif
     }
 
     private func subkeyRow(_ sub: SubkeyInfo, encryption: Bool) -> some View {
@@ -579,13 +592,14 @@ struct FingerprintQRSheet: View {
                 Spacer()
             }
             .navigationTitle("Fingerprint")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
             }
         }
+        .sheetSize(width: 420, height: 520)
     }
 }
 
@@ -628,9 +642,9 @@ struct ImportKeyView: View {
 
                 Section {
                     TextField("Email, fingerprint or https address", text: $query)
-                        .keyboardType(.emailAddress)
+                        .emailKeyboard()
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .focused($editing)
                         .submitLabel(.search)
                         .onSubmit { search() }
@@ -665,7 +679,7 @@ struct ImportKeyView: View {
                 }
             }
             .navigationTitle("Import key")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .sheet(item: $pending) { pending in
                 ImportConfirmSheet(pending: pending) { keys in
                     onImported(keys)
@@ -687,6 +701,7 @@ struct ImportKeyView: View {
                 }
             }
         }
+        .sheetSize()
     }
 
     /// Reads the keys and asks the user to confirm. Nothing is stored here.
@@ -744,9 +759,7 @@ struct ImportKeyView: View {
 /// Texts about Secure Enclave keys that are used in several places.
 enum DeviceKeyText {
     static var storageNote: String {
-        localized(
-            "The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new phone, and it is gone if the phone is lost or erased. Every use is confirmed with Face ID, Touch ID or the passcode."
-        )
+        DeviceText.storageNote
     }
 
     static var deleteWarning: String {
@@ -778,16 +791,16 @@ struct CreateKeyView: View {
             Form {
                 Section {
                     TextField("Name", text: $name)
-                        .textContentType(.name)
+                        .nameContentType()
                         .autocorrectionDisabled()
                         .focused($focus, equals: .name)
                         .submitLabel(.next)
                         .onSubmit { focus = .email }
                     TextField("Email (optional)", text: $email)
-                        .textContentType(.emailAddress)
-                        .keyboardType(.emailAddress)
+                        .emailContentType()
+                        .emailKeyboard()
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .focused($focus, equals: .email)
                         .submitLabel(.done)
                         .onSubmit { focus = nil }
@@ -822,7 +835,7 @@ struct CreateKeyView: View {
                     }
                     .disabled(working || userID == nil)
                 } footer: {
-                    Text("You confirm with Face ID, Touch ID or the passcode. Share the public key from the key details afterwards, so others can encrypt to you.")
+                    Text(verbatim: DeviceText.createKeyNote)
                 }
 
                 if let error {
@@ -830,7 +843,7 @@ struct CreateKeyView: View {
                 }
             }
             .navigationTitle("Create key")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -844,6 +857,7 @@ struct CreateKeyView: View {
             }
         }
         .interactiveDismissDisabled(working)
+        .sheetSize()
     }
 
     private func create() {
@@ -859,7 +873,7 @@ struct CreateKeyView: View {
             defer { working = false }
             do {
                 let key = try await store.createDeviceKey(
-                    userID: userID, reason: localized("Create a new key on this iPhone."))
+                    userID: userID, reason: DeviceText.createKeyReason)
                 Haptics.success()
                 onCreated(key)
                 dismiss()

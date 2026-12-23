@@ -4,11 +4,11 @@
 
 | Part | Choice |
 |---|---|
-| Transport (NFC, USB-C) | `Yubico/yubikit-swift` (raw APDUs, iOS 16+) |
+| Transport (NFC, USB-C) | `Yubico/yubikit-swift` (raw APDUs, iOS 16+, macOS 13+) |
 | OpenPGP messages | Rust `pgp` (rPGP) |
 | Rust ↔ Swift | UniFFI, packaged as an xcframework |
 | Card protocol | Our own I/O-free code in `core/` |
-| UI | SwiftUI, three tabs: Decrypt, Encrypt, Keys |
+| UI | SwiftUI, three tabs: Decrypt, Encrypt, Keys. The same views on the iPhone and the Mac |
 
 Two facts shape the design:
 
@@ -53,6 +53,47 @@ key and ECDH P-256 as an encryption subkey, two separate Secure Enclave keys. Th
 plays the role of the card in the same two-phase flow, and each use is confirmed with Face ID,
 Touch ID or the passcode. The keys cannot be exported or backed up, and the app says so before
 creating one.
+
+## The Mac app
+
+The Mac app (`PGPhoneMac` in `ios/project.yml`, macOS 13+) is a native macOS target, not Mac
+Catalyst: YubiKit's NFC code is compiled wherever `os(iOS)` holds, which includes Catalyst, while
+its macOS side is the plain smart card path the Mac needs. It has the same bundle ID as the
+iPhone app, so the App Store treats the two as one app with one purchase.
+
+- **One UI.** The Mac compiles the same `Logic/` and the same SwiftUI views as the iPhone. The PIN
+  sheet, the import confirmation, the decryption flow and the HTML policy therefore exist once.
+  What differs is kept out of the views:
+  - `UI/Platform.swift` has helpers for the modifiers that exist on iOS only;
+  - `Logic/DeviceText.swift` has the texts that name the device or how the user confirms;
+  - UIKit code is in files only the iPhone target compiles (listed as `excludes` for the Mac in
+    `ios/project.yml`), and `ios/PGPhoneMac/` has the Mac's counterparts with the same names:
+    `CardConnection`, `Clipboard`, `PrivacyShield`, `HTMLView`.
+- **YubiKey over USB only.** `CardConnection` uses `USBSmartCardConnection` (CryptoTokenKit). The
+  Mac has no NFC reader.
+- **Sandbox.** App Sandbox with three openings: smart card, outgoing network (key lookups) and
+  files the user selects. Keys and settings are in the app's own container. There is no App
+  Group, because there is no share extension.
+- **Secure Enclave.** The same two-phase flow as on the iPhone, confirmed with Touch ID or the
+  login password. The keys and their records are in the data protection keychain
+  (`kSecUseDataProtectionKeychain`), which needs the `keychain-access-groups` entitlement. Intel
+  Macs without a T2 chip have no Secure Enclave and get the "cannot be created here" message.
+- **Left out of the first version:** the share extension, Shortcuts, scanning QR codes with the
+  camera (the fingerprint can still be shown as a QR code), Save to Photos, and the Mail and
+  Messages compose sheets (the share menu covers them). Keys are not synced between devices.
+
+How the safety rules below apply on the Mac:
+
+| Rule | On the Mac |
+|---|---|
+| PIN | The same code. There is no NFC session to keep short |
+| Plaintext on the clipboard | Marked for this Mac only (`currentHostOnly`) and as concealed for clipboard managers. macOS has no expiry, so the app clears the clipboard after 90 seconds if nothing else was copied, and when it quits |
+| Plaintext on screen | A Mac app is not sent to the background the way an iPhone app is, so the text stays until the user clears it or closes the window. Closing the window quits the app |
+| Temporary files | Deleted at launch, when the message is cleared and when the app quits. macOS has no per-file data protection class; the files are in the sandbox container |
+| HTML | The same web view configuration and navigation policy (`HTMLWebView`) |
+| App switcher | No snapshot exists on the Mac. Instead the app's windows ask to be left out of screenshots, recordings and screen sharing while decrypted content is open (`NSWindow.sharingType`). This is best effort: newer capture paths in macOS can ignore it |
+| Keyboards | Does not apply |
+| Importing and fetching keys, signatures, links | The same code |
 
 ## Safety rules
 
@@ -115,10 +156,15 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 
 ## Releasing
 
-- Version: `MARKETING_VERSION` in `ios/project.yml`.
+- Version: `MARKETING_VERSION` in `ios/project.yml`, once for each of the iPhone targets and the
+  Mac target. Keep them equal.
 - App Store metadata is in `appstore/metadata/` (fastlane deliver format), the public support and
   privacy pages in `appstore/public/`.
 - Screenshots: the `Screenshots` scheme runs a UI test with demo data (DEBUG only). Extract the
   images from the `.xcresult` with `scripts/screenshots-from-xcresult.sh` (Mac) or
   `scripts/screenshots-from-xcresult-linux.py` (Linux).
 - Upload: `scripts/appstore-push.sh` (dry run by default, `--upload`, `--submit`).
+- The Mac app is the macOS platform of the same app in App Store Connect. Its texts are in
+  `appstore/metadata-mac/` and replace the iPhone texts of the same name; its screenshots are
+  taken by hand on a Mac into `appstore/screenshots-mac/`. Upload with
+  `scripts/appstore-push.sh --mac`. The binary comes from an archive of the `PGPhoneMac` scheme.

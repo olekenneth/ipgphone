@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds ios/PGPhoneCoreFFI.xcframework and the Swift bindings. Requires macOS with Xcode.
+# Builds ios/PGPhoneCoreFFI.xcframework (iOS, the iOS simulator and macOS) and the Swift bindings.
+# Requires macOS with Xcode.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,18 +12,32 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]
   export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 
-targets=(aarch64-apple-ios aarch64-apple-ios-sim)
 out=ios
 gen="$out/Generated"
 headers="$(mktemp -d)"
-trap 'rm -rf "$headers"' EXIT
+universal="$(mktemp -d)"
+trap 'rm -rf "$headers" "$universal"' EXIT
+
+build() {
+  rustup target add "$1" >/dev/null
+  cargo rustc --locked -p pgphone-core --lib --release --target "$1" --crate-type staticlib
+}
 
 args=()
-for target in "${targets[@]}"; do
-  rustup target add "$target" >/dev/null
-  cargo rustc --locked -p pgphone-core --lib --release --target "$target" --crate-type staticlib
+for target in aarch64-apple-ios aarch64-apple-ios-sim; do
+  build "$target"
   args+=(-library "target/$target/release/libpgphone_core.a" -headers "$headers")
 done
+
+# macOS: one slice for both architectures, as an xcframework has one library per platform.
+mac_targets=(aarch64-apple-darwin x86_64-apple-darwin)
+mac_libs=()
+for target in "${mac_targets[@]}"; do
+  build "$target"
+  mac_libs+=("target/$target/release/libpgphone_core.a")
+done
+lipo -create "${mac_libs[@]}" -output "$universal/libpgphone_core.a"
+args+=(-library "$universal/libpgphone_core.a" -headers "$headers")
 
 rm -rf "$gen" "$out/PGPhoneCoreFFI.xcframework"
 mkdir -p "$gen"

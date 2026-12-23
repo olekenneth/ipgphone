@@ -1,15 +1,4 @@
 import SwiftUI
-import UIKit
-
-enum Haptics {
-    static func success() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    static func failure() {
-        UINotificationFeedbackGenerator().notificationOccurred(.error)
-    }
-}
 
 /// The sheet where the PIN is entered before a card session (decryption or signing).
 ///
@@ -49,7 +38,7 @@ struct PinSheet: View {
                 Section {
                     SecureField("PIN", text: $pin)
                         .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                        .noAutocapitalization()
                         .focused($pinFocused)
                         .submitLabel(.go)
                         .onSubmit { start(allowLastAttempt: false) }
@@ -69,7 +58,7 @@ struct PinSheet: View {
                     if let retries = store.card?.info.pwStatus.pw1Retries {
                         Text("PIN attempts left at the last reading: \(Int(retries)). The PIN is sent only once and is not stored.")
                     } else {
-                        Text("The PIN is sent only once and is not stored. Enter it before you hold the YubiKey against the phone.")
+                        Text(verbatim: DeviceText.pinNote)
                     }
                 }
 
@@ -78,7 +67,7 @@ struct PinSheet: View {
                 }
             }
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -108,6 +97,7 @@ struct PinSheet: View {
             }
         }
         .interactiveDismissDisabled(working)
+        .sheetSize(height: 380)
     }
 
     private func start(allowLastAttempt: Bool) {

@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "将 %@ 添加为收件人？";
 "Add recipient" = "添加收件人";
 "A link asked for this. Everyone you add can read the message." = "这是由链接发起的请求。你添加的所有人都能阅读此消息。";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "如果消息是发给 YubiKey 上的密钥的，你将在下一步输入 PIN。系统会先检查消息，因此不会在无法打开的消息上浪费 PIN 尝试次数。如果消息是发给此 Mac 上的密钥的，你需要通过触控 ID 或密码确认。";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "如果你没有 YubiKey，可以在“密钥”中在此 Mac 上创建密钥。私钥将保存在安全隔区中。";
+"No YubiKey found. Connect it to the Mac and try again." = "未找到 YubiKey。请将其连接到 Mac 后重试。";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "在你点按“导入”之前不会保存任何内容。信任密钥之前，请与所有者核对指纹。";
+"Private key on this Mac" = "此 Mac 上的私钥";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "无需输入 PIN 即可读取序列号、PIN 状态和指纹。请先将 YubiKey 连接到 Mac。";
+"Save as…" = "存储为…";
+"Saved." = "已存储。";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "请先为 Mac 设置登录密码。密钥受触控 ID 或密码保护。";
+"Signed with the key on this Mac" = "使用此 Mac 上的密钥签名";
+"The PIN is sent only once and is not stored." = "PIN 仅发送一次，不会被存储。";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "内容仅显示而不保存。预览、存储或共享时，内容会临时写入 App，并在你清除消息或退出 App 时删除。";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "文件仅临时保存在 App 中，退出 App 时即被删除。";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "私钥保存在安全隔区中，无法读出、备份或转移。它不会转移到新 Mac，Mac 丢失或被抹掉时私钥也将随之丢失。每次使用都需通过触控 ID 或密码确认。";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "私钥已不在此设备上。安全隔区中的密钥不会转移到新 Mac。";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "你需要通过触控 ID 或密码确认。之后请从密钥详细信息中共享公钥，以便他人为你加密。";
+"create a new key on this Mac" = "在此 Mac 上创建新密钥";
+"decrypt the message with the key “%@”" = "使用密钥“%@”解密消息";
+"sign with the key “%@”" = "使用密钥“%@”签名";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "“以文件共享”会将消息作为 .asc 文件发送，收件人可直接在 iPGPhone 中打开。";

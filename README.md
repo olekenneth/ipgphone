@@ -4,7 +4,7 @@
 
 # iPGPhone
 
-**OpenPGP on iPhone, with the key on your YubiKey.**
+**OpenPGP on iPhone and Mac, with the key on your YubiKey.**
 
 Decrypt, sign and verify with the OpenPGP key on a YubiKey over NFC or USB-C, and encrypt text and
 files to the people you write to. The private key never leaves the card.
@@ -30,6 +30,8 @@ files to the people you write to. The private key never leaves the card.
 - **No YubiKey?** Create a P-256 key in the Secure Enclave and use it with Face ID.
 - **Fits into iOS**: share extension, Shortcuts, the `ipgphone://` URL scheme, and sending as email
   or message.
+- **On the Mac too**: the same app for macOS, with the YubiKey in a USB port and Secure Enclave
+  keys confirmed with Touch ID.
 - **Private by design**: no account, no analytics, no network unless you ask for a key. Decrypted
   text is never written to disk. See the [privacy policy](appstore/public/privacy.md).
 - Available in English, Norwegian, German, French, Spanish, Italian, Portuguese, Russian, Chinese,
@@ -50,6 +52,7 @@ card. See [docs/design.md](docs/design.md) for details.
 | `ios/PGPhone/UI/` | SwiftUI, YubiKit (NFC and USB-C) and the Secure Enclave |
 | `ios/PGPhone/Intents/` | Shortcuts (App Intents) |
 | `ios/PGPhoneShare/` | Share extension that encrypts shared text |
+| `ios/PGPhoneMac/` | The Mac app: the parts that differ from the iPhone (app entry, USB, clipboard, file panels) |
 | `ios/PGPhoneTests/` | Swift tests against a simulated card |
 | `scripts/` | Build, bindings, fixtures, screenshots and App Store upload |
 
@@ -71,7 +74,8 @@ scripts/build-xcframework.sh        # builds ios/PGPhoneCoreFFI.xcframework and 
 open ios/PGPhone.xcodeproj
 ```
 
-Run the build script after cloning and after changes to the Rust core. The app supports iOS 16+.
+Run the build script after cloning and after changes to the Rust core. The app supports iOS 16+
+and macOS 13+: the `PGPhone` scheme builds the iPhone app and the `PGPhoneMac` scheme the Mac app.
 NFC needs a physical iPhone and an app ID with NFC Tag Reading. The Xcode project is generated
 from `ios/project.yml` with XcodeGen (`scripts/xcodegen-linux.sh` on Linux). Xcode Cloud builds
 the core with `ios/ci_scripts/ci_post_clone.sh`.

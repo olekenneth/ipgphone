@@ -2,6 +2,10 @@ import Foundation
 import LocalAuthentication
 import Security
 
+#if os(macOS)
+import CryptoKit
+#endif
+
 /// The Secure Enclave on this device, through the Security framework.
 ///
 /// The keys are P-256 keys created in the Secure Enclave (`kSecAttrTokenIDSecureEnclave`) that
@@ -10,6 +14,9 @@ import Security
 /// biometry (`.biometryCurrentSet`) would become unusable when a face or finger is added, and
 /// the key has no backup. The keys are `ThisDeviceOnly` and are not included in backups or
 /// moved to a new phone.
+///
+/// On the Mac the user confirms with Touch ID or the login password, and the keys and records
+/// are in the data protection keychain, which is the one the Secure Enclave works with there.
 struct SecureEnclaveBackend: DeviceKeyBackend {
     /// The service name the records (`DeviceKeyRecord`) are stored under in the keychain.
     private static let recordService = "no.pgphone.devicekeys"
@@ -18,6 +25,10 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
         #if targetEnvironment(simulator)
         throw DeviceKeyError.unavailable
         #else
+        #if os(macOS)
+        // Intel Macs without a T2 chip have no Secure Enclave.
+        guard SecureEnclave.isAvailable else { throw DeviceKeyError.unavailable }
+        #endif
         // Without a device passcode, `.userPresence` can never be satisfied.
         var error: NSError?
         guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
@@ -33,7 +44,7 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
                 nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
                 [.privateKeyUsage, .userPresence], &error)
         else { throw Self.error(from: error) }
-        let attributes: [String: Any] = [
+        let attributes = Self.keychain([
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
             kSecAttrKeySizeInBits as String: 256,
             kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
@@ -42,7 +53,7 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
                 kSecAttrApplicationTag as String: Data(tag.utf8),
                 kSecAttrAccessControl as String: access,
             ] as [String: Any],
-        ]
+        ])
         guard let key = SecKeyCreateRandomKey(attributes as CFDictionary, &error) else {
             throw Self.error(from: error)
         }
@@ -100,11 +111,11 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
     }
 
     func delete(tag: String) throws {
-        let query: [String: Any] = [
+        let query = Self.keychain([
             kSecClass as String: kSecClassKey,
             kSecAttrApplicationTag as String: Data(tag.utf8),
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
-        ]
+        ])
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw DeviceKeyError.system(Int(status))
@@ -114,11 +125,11 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
     // MARK: Records
 
     func saveRecord(_ data: Data, id: String) throws {
-        let query: [String: Any] = [
+        let query = Self.keychain([
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.recordService,
             kSecAttrAccount as String: id,
-        ]
+        ])
         SecItemDelete(query as CFDictionary)
         var item = query
         item[kSecValueData as String] = data
@@ -129,12 +140,12 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
     }
 
     func records() throws -> [Data] {
-        let query: [String: Any] = [
+        let query = Self.keychain([
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.recordService,
             kSecMatchLimit as String: kSecMatchLimitAll,
             kSecReturnData as String: true,
-        ]
+        ])
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return [] }
@@ -143,11 +154,11 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
     }
 
     func deleteRecord(id: String) throws {
-        let query: [String: Any] = [
+        let query = Self.keychain([
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.recordService,
             kSecAttrAccount as String: id,
-        ]
+        ])
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw DeviceKeyError.system(Int(status))
@@ -155,6 +166,19 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
     }
 
     // MARK: Helpers
+
+    /// The attributes or query with the keychain to use. iOS has only one. On the Mac it must be
+    /// the data protection keychain: the older file-based keychain cannot hold Secure Enclave
+    /// keys, and is not private to the app.
+    private static func keychain(_ query: [String: Any]) -> [String: Any] {
+        #if os(macOS)
+        var query = query
+        query[kSecUseDataProtectionKeychain as String] = true
+        return query
+        #else
+        return query
+        #endif
+    }
 
     private static func context(reason: String) -> LAContext {
         let context = LAContext()
@@ -164,13 +188,13 @@ struct SecureEnclaveBackend: DeviceKeyBackend {
 
     /// Gets a reference to the private key. The key itself stays in the Secure Enclave.
     private func privateKey(tag: String, context: LAContext) throws -> SecKey {
-        let query: [String: Any] = [
+        let query = Self.keychain([
             kSecClass as String: kSecClassKey,
             kSecAttrApplicationTag as String: Data(tag.utf8),
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
             kSecReturnRef as String: true,
             kSecUseAuthenticationContext as String: context,
-        ]
+        ])
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         switch status {

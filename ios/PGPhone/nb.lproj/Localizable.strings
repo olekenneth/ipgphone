@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "Vil du legge til %@ som mottaker?";
 "Add recipient" = "Legg til mottaker";
 "A link asked for this. Everyone you add can read the message." = "En lenke ba om dette. Alle du legger til, kan lese meldingen.";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "Er meldingen til nøkkelen på YubiKey-en, taster du PIN-koden i neste steg. Meldingen sjekkes først, så ingen PIN-forsøk brukes på en melding som ikke kan åpnes. Er den til en nøkkel på denne Macen, bekrefter du med Touch ID eller passordet ditt.";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "Har du ingen YubiKey, kan du opprette en nøkkel på denne Macen under Nøkler. Den private nøkkelen ligger da i Secure Enclave.";
+"No YubiKey found. Connect it to the Mac and try again." = "Fant ingen YubiKey. Koble den til Macen og prøv igjen.";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "Ingenting lagres før du klikker på Importer. Sammenlign fingeravtrykket med eieren før du stoler på nøkkelen.";
+"Private key on this Mac" = "Privat nøkkel på denne Macen";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "Leser serienummer, PIN-status og fingeravtrykk uten å taste PIN. Koble YubiKey-en til Macen først.";
+"Save as…" = "Lagre som …";
+"Saved." = "Lagret.";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "Sett et påloggingspassord på Macen først. Nøkkelen beskyttes med Touch ID eller passordet ditt.";
+"Signed with the key on this Mac" = "Signeres med nøkkelen på denne Macen";
+"The PIN is sent only once and is not stored." = "PIN-koden sendes bare én gang og lagres ikke.";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "Innholdet vises uten å lagres. Ved forhåndsvisning, lagring og deling skrives det midlertidig til appen og slettes når du tømmer meldingen eller avslutter appen.";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "Filen ligger bare midlertidig i appen og slettes når du avslutter appen.";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "Den private nøkkelen ligger i Secure Enclave og kan ikke leses ut, sikkerhetskopieres eller flyttes. Den følger ikke med til en ny Mac, og den er borte hvis Macen mistes eller nullstilles. Hver bruk bekreftes med Touch ID eller passordet ditt.";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "Den private nøkkelen finnes ikke på denne enheten lenger. Nøkler i Secure Enclave følger ikke med til en ny Mac.";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "Du bekrefter med Touch ID eller passordet ditt. Del den offentlige nøkkelen fra nøkkeldetaljene etterpå, så andre kan kryptere til deg.";
+"create a new key on this Mac" = "opprette en ny nøkkel på denne Macen";
+"decrypt the message with the key “%@”" = "dekryptere meldingen med nøkkelen «%@»";
+"sign with the key “%@”" = "signere med nøkkelen «%@»";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "«Del som fil» sender meldingen som en .asc-fil, som mottakeren kan åpne direkte i iPGPhone.";

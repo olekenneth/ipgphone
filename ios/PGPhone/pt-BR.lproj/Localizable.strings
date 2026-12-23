@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "Adicionar %@ como destinatário?";
 "Add recipient" = "Adicionar destinatário";
 "A link asked for this. Everyone you add can read the message." = "Um link pediu isso. Todas as pessoas que você adicionar poderão ler a mensagem.";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "Se a mensagem for para a chave na YubiKey, você digita o PIN na próxima etapa. A mensagem é verificada primeiro, para que nenhuma tentativa de PIN seja gasta com uma mensagem que não pode ser aberta. Se for para uma chave neste Mac, você confirma com o Touch ID ou a sua senha.";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "Se você não tem uma YubiKey, pode criar uma chave neste Mac em Chaves. A chave privada fica então no Secure Enclave.";
+"No YubiKey found. Connect it to the Mac and try again." = "Nenhuma YubiKey encontrada. Conecte-a ao Mac e tente novamente.";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "Nada é salvo até você clicar em “Importar”. Compare a impressão digital com o dono antes de confiar na chave.";
+"Private key on this Mac" = "Chave privada neste Mac";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "Lê o número de série, o status do PIN e as impressões digitais sem digitar o PIN. Conecte a YubiKey ao Mac primeiro.";
+"Save as…" = "Salvar como…";
+"Saved." = "Salvo.";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "Primeiro, defina uma senha de início de sessão no Mac. A chave é protegida com o Touch ID ou a sua senha.";
+"Signed with the key on this Mac" = "Assinada com a chave neste Mac";
+"The PIN is sent only once and is not stored." = "O PIN é enviado apenas uma vez e não é armazenado.";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "O conteúdo é mostrado sem ser salvo. Ao pré-visualizar, salvar ou compartilhar, ele é gravado temporariamente no app e apagado quando você limpa a mensagem ou encerra o app.";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "O arquivo fica no app apenas temporariamente e é apagado quando você encerra o app.";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "A chave privada fica no Secure Enclave e não pode ser extraída, copiada em backup nem movida. Ela não é transferida para um novo Mac e se perde se o Mac for perdido ou apagado. Cada uso é confirmado com o Touch ID ou a sua senha.";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "A chave privada não está mais neste dispositivo. Chaves no Secure Enclave não são transferidas para um novo Mac.";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "Você confirma com o Touch ID ou a sua senha. Depois, compartilhe a chave pública nos detalhes da chave para que outras pessoas possam criptografar para você.";
+"create a new key on this Mac" = "criar uma nova chave neste Mac";
+"decrypt the message with the key “%@”" = "descriptografar a mensagem com a chave “%@”";
+"sign with the key “%@”" = "assinar com a chave “%@”";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "“Compartilhar como arquivo” envia a mensagem como um arquivo .asc, que o destinatário pode abrir diretamente no iPGPhone.";

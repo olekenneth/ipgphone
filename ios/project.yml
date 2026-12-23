@@ -129,6 +129,97 @@ targets:
       path: PGPhoneShare/PGPhoneShare.entitlements
       properties:
         com.apple.security.application-groups: [group.no.pgphone.PGPhone]
+  # The Mac app, for the Mac App Store. It has the same bundle ID as the iPhone app, so a
+  # purchase covers both. It shares Logic/ and the SwiftUI views with the iPhone app. The files
+  # excluded below are UIKit or iPhone only, and PGPhoneMac/ has the Mac's own counterparts
+  # (app entry, YubiKey over USB, clipboard, file panels). There is no NFC, no share extension
+  # and no App Group on the Mac, and no Shortcuts yet.
+  PGPhoneMac:
+    type: application
+    platform: macOS
+    deploymentTarget: '13.0'
+    sources:
+      - path: PGPhone
+        excludes:
+          - Info.plist
+          - PGPhone.entitlements
+          - Assets.xcassets
+          # Only usage descriptions for iPhone hardware (NFC, camera, Face ID).
+          - "*.lproj/InfoPlist.strings"
+          - Intents
+          - UI/AppDelegate.swift
+          - UI/CardConnection.swift
+          - UI/Clipboard.swift
+          - UI/ContentViews+iOS.swift
+          - UI/MailComposer.swift
+          - UI/PGPhoneApp.swift
+          - UI/QRCode.swift
+          - UI/ScreenshotDemo.swift
+      - PGPhoneMac
+      - Generated/pgphone_core.swift
+    dependencies:
+      - framework: PGPhoneCoreFFI.xcframework
+        embed: false
+      - package: YubiKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhone
+        # The name of the app in Finder. The module keeps the name the shared code is written for.
+        PRODUCT_NAME: iPGPhone
+        PRODUCT_MODULE_NAME: PGPhone
+        DEVELOPMENT_TEAM: XQ85U6R33U
+        SWIFT_VERSION: '5.0'
+        MARKETING_VERSION: '1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: PGPhoneMac/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: iPGPhone
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSApplicationCategoryType: public.app-category.utilities
+        CFBundleURLTypes:
+          - CFBundleURLName: no.pgphone.PGPhone
+            CFBundleURLSchemes: [ipgphone]
+        # Same reasoning as for the iPhone app above.
+        ITSAppUsesNonExemptEncryption: false
+        # .asc, .gpg and .pgp files can be opened in the app from Finder and Mail. Unlike the
+        # iPhone app, the Mac app does not offer itself for every file: files keep their
+        # extension on the Mac, and File → Open takes anything.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: OpenPGP
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [no.pgphone.openpgp-armored, no.pgphone.openpgp-binary]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: no.pgphone.openpgp-armored
+            UTTypeDescription: OpenPGP (ASCII-armored)
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [asc]
+              public.mime-type: [application/pgp-encrypted, application/pgp-keys]
+          - UTTypeIdentifier: no.pgphone.openpgp-binary
+            UTTypeDescription: OpenPGP (binary)
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpg, pgp]
+              public.mime-type: [application/pgp-encrypted]
+    entitlements:
+      path: PGPhoneMac/PGPhoneMac.entitlements
+      properties:
+        # Required for the Mac App Store. Everything below is what the sandbox lets through.
+        com.apple.security.app-sandbox: true
+        # The YubiKey as a smart card over USB (CryptoTokenKit).
+        com.apple.security.smartcard: true
+        # Fetching public keys (keys.openpgp.org, WKD, the address on the card). HTTPS only.
+        com.apple.security.network.client: true
+        # Opening encrypted files and keys, and saving decrypted files where the user chooses.
+        com.apple.security.files.user-selected.read-write: true
+        # The data protection keychain, where the Secure Enclave keys and their records live.
+        keychain-access-groups: [$(AppIdentifierPrefix)no.pgphone.PGPhone]
   PGPhoneTests:
     type: bundle.unit-test
     platform: iOS
@@ -169,3 +260,7 @@ schemes:
         PGPhone: all
     test:
       targets: [PGPhoneTests]
+  PGPhoneMac:
+    build:
+      targets:
+        PGPhoneMac: all

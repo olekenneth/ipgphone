@@ -1,0 +1,1 @@
+使用插在 Mac 上的 YubiKey 解密和签名 OpenPGP 消息。无需账户，没有跟踪。

@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "Ajouter %@ comme destinataire ?";
 "Add recipient" = "Ajouter le destinataire";
 "A link asked for this. Everyone you add can read the message." = "Un lien a demandé cet ajout. Toutes les personnes que vous ajoutez peuvent lire le message.";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "Si le message est destiné à la clé de la YubiKey, vous saisissez le PIN à l’étape suivante. Le message est vérifié d’abord, afin qu’aucune tentative de PIN ne soit utilisée pour un message qui ne peut pas être ouvert. S’il est destiné à une clé sur ce Mac, vous confirmez avec Touch ID ou votre mot de passe.";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "Si vous n’avez pas de YubiKey, vous pouvez créer une clé sur ce Mac dans Clés. La clé privée est alors conservée dans la Secure Enclave.";
+"No YubiKey found. Connect it to the Mac and try again." = "Aucune YubiKey trouvée. Branchez-la sur le Mac et réessayez.";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "Rien n’est enregistré tant que vous n’avez pas cliqué sur « Importer ». Comparez l’empreinte avec le propriétaire avant de faire confiance à la clé.";
+"Private key on this Mac" = "Clé privée sur ce Mac";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "Lit le numéro de série, l’état du PIN et les empreintes sans saisir le PIN. Branchez d’abord la YubiKey sur le Mac.";
+"Save as…" = "Enregistrer sous…";
+"Saved." = "Enregistré.";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "Définissez d’abord un mot de passe de session sur le Mac. La clé est protégée par Touch ID ou votre mot de passe.";
+"Signed with the key on this Mac" = "Signé avec la clé de ce Mac";
+"The PIN is sent only once and is not stored." = "Le PIN n’est envoyé qu’une fois et n’est pas enregistré.";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "Le contenu est affiché sans être enregistré. Lors d’un aperçu, d’un enregistrement ou d’un partage, il est écrit temporairement dans l’app et supprimé lorsque vous effacez le message ou quittez l’app.";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "Le fichier n’est conservé que temporairement dans l’app et est supprimé lorsque vous quittez l’app.";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "La clé privée est conservée dans la Secure Enclave et ne peut être ni extraite, ni sauvegardée, ni déplacée. Elle n’est pas transférée vers un nouveau Mac et elle est perdue si le Mac est perdu ou effacé. Chaque utilisation est confirmée avec Touch ID ou votre mot de passe.";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "La clé privée ne se trouve plus sur cet appareil. Les clés de la Secure Enclave ne sont pas transférées vers un nouveau Mac.";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "Vous confirmez avec Touch ID ou votre mot de passe. Partagez ensuite la clé publique depuis les détails de la clé pour que d’autres puissent chiffrer pour vous.";
+"create a new key on this Mac" = "créer une nouvelle clé sur ce Mac";
+"decrypt the message with the key “%@”" = "déchiffrer le message avec la clé « %@ »";
+"sign with the key “%@”" = "signer avec la clé « %@ »";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "« Partager en fichier » envoie le message sous forme de fichier .asc, que le destinataire peut ouvrir directement dans iPGPhone.";

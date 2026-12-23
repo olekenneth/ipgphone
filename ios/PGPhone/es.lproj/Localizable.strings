@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "¿Añadir a %@ como destinatario?";
 "Add recipient" = "Añadir destinatario";
 "A link asked for this. Everyone you add can read the message." = "Lo ha solicitado un enlace. Todas las personas que añadas podrán leer el mensaje.";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "Si el mensaje es para la clave de la YubiKey, introduces el PIN en el siguiente paso. Primero se comprueba el mensaje, así que no se gasta ningún intento de PIN en un mensaje que no se puede abrir. Si es para una clave de este Mac, confirmas con Touch ID o tu contraseña.";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "Si no tienes una YubiKey, puedes crear una clave en este Mac en Claves. La clave privada se guarda entonces en el Secure Enclave.";
+"No YubiKey found. Connect it to the Mac and try again." = "No se encontró ninguna YubiKey. Conéctala al Mac e inténtalo de nuevo.";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "No se guarda nada hasta que hagas clic en «Importar». Compara la huella con el propietario antes de confiar en la clave.";
+"Private key on this Mac" = "Clave privada en este Mac";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "Lee el número de serie, el estado del PIN y las huellas sin introducir el PIN. Conecta primero la YubiKey al Mac.";
+"Save as…" = "Guardar como…";
+"Saved." = "Guardado.";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "Primero configura una contraseña de inicio de sesión en el Mac. La clave está protegida con Touch ID o tu contraseña.";
+"Signed with the key on this Mac" = "Firmado con la clave de este Mac";
+"The PIN is sent only once and is not stored." = "El PIN se envía solo una vez y no se guarda.";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "El contenido se muestra sin guardarse. Al previsualizar, guardar o compartir, se escribe temporalmente en la app y se elimina cuando borras el mensaje o cierras la app.";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "El archivo se guarda solo temporalmente en la app y se elimina cuando cierras la app.";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "La clave privada se guarda en el Secure Enclave y no se puede extraer, respaldar ni mover. No se transfiere a un Mac nuevo y se pierde si el Mac se extravía o se borra. Cada uso se confirma con Touch ID o tu contraseña.";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "La clave privada ya no está en este dispositivo. Las claves del Secure Enclave no se transfieren a un Mac nuevo.";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "Confirmas con Touch ID o tu contraseña. Después, comparte la clave pública desde los detalles de la clave para que otros puedan cifrar para ti.";
+"create a new key on this Mac" = "crear una clave nueva en este Mac";
+"decrypt the message with the key “%@”" = "descifrar el mensaje con la clave «%@»";
+"sign with the key “%@”" = "firmar con la clave «%@»";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "«Compartir como archivo» envía el mensaje como un archivo .asc, que el destinatario puede abrir directamente en iPGPhone.";

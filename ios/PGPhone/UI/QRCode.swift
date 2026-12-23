@@ -1,32 +1,6 @@
 import AVFoundation
-import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
-
-/// A QR code for a text, drawn sharply at full size.
-struct QRCodeView: View {
-    let text: String
-
-    var body: some View {
-        if let image = Self.image(for: text) {
-            Image(uiImage: image)
-                .interpolation(.none)
-                .resizable()
-                .scaledToFit()
-                .accessibilityLabel(Text(verbatim: text))
-        }
-    }
-
-    static func image(for text: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage,
-            let cgImage = CIContext().createCGImage(output, from: output.extent)
-        else { return nil }
-        return UIImage(cgImage: cgImage)
-    }
-}
 
 /// The camera that reads a QR code. Calls `onScan` once with the content.
 struct QRScannerView: UIViewControllerRepresentable {
@@ -147,7 +121,7 @@ struct ScanFingerprintSheet: View {
                 Spacer()
             }
             .navigationTitle("Scan fingerprint")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

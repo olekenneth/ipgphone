@@ -112,7 +112,7 @@ struct DecryptView: View {
                     if isCleartextSigned {
                         Text("The message is signed but not encrypted. The signature is checked without the YubiKey.")
                     } else if !store.keys.isEmpty {
-                        Text("If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this iPhone, you confirm with Face ID or the passcode.")
+                        Text(verbatim: DeviceText.decryptNote)
                     }
                 }
 
@@ -227,7 +227,7 @@ struct DecryptView: View {
             if shownIsText {
                 Text("Copied text stays on this device only and is removed from the clipboard after a minute and a half. The plaintext is not stored.")
             } else {
-                Text("The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when the app goes to the background.")
+                Text(verbatim: DeviceText.temporaryContentNote)
             }
         }
         if let mail, !mail.attachments.isEmpty {
@@ -328,7 +328,7 @@ struct DecryptView: View {
         guard !decrypting else { return }
         decrypting = true
         let deviceKeys = store.deviceKeys
-        let reason = localized("Decrypt the message with the key “%@”.", prepared.key.title)
+        let reason = DeviceText.decryptReason(keyTitle: prepared.key.title)
         Task { @MainActor in
             defer { decrypting = false }
             do {
@@ -478,7 +478,7 @@ struct GettingStartedSection: View {
         } header: {
             Text("Get started")
         } footer: {
-            Text("If you have no YubiKey, you can create a key on this iPhone under Keys. The private key is then kept in the Secure Enclave.")
+            Text(verbatim: DeviceText.gettingStartedNote)
         }
     }
 }

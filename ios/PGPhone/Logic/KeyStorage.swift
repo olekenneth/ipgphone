@@ -3,16 +3,19 @@ import Foundation
 /// Where the app stores keys and settings. Everything that reads or writes them (the app, the
 /// shortcuts and the share extension) goes through this single point.
 ///
-/// Keys and settings live in the App Group, so the share extension sees them. If the group
-/// does not exist (a signing error, or the tests on Linux), the app's own directory is used.
+/// On iOS, keys and settings live in the App Group, so the share extension sees them. If the
+/// group does not exist (a signing error), the app's own directory is used. The Mac app has no
+/// share extension and no App Group, and always uses its own sandbox container.
 enum AppLocation {
     static let appGroup = "group.no.pgphone.PGPhone"
 
     private static var groupContainer: URL? {
-        #if os(iOS) || os(macOS)
+        #if os(iOS)
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
         #else
-        return nil  // Linux (the tests) has no App Group.
+        // macOS returns a URL for any group name, also one the app has no entitlement for, so it
+        // is not asked. Linux (the tests) has no App Group.
+        return nil
         #endif
     }
 

@@ -1,0 +1,22 @@
+iPGPhone decifra e firma messaggi OpenPGP con la chiave sulla tua YubiKey. Collegala al tuo Mac. La chiave privata non lascia mai la YubiKey.
+
+DECIFRA
+• Incolla un messaggio cifrato o apri un file .asc, .gpg o .pgp dal Finder o da Mail.
+• Prima che tu inserisca il PIN, l’app mostra per chi è cifrato il messaggio e quanti tentativi restano.
+• Testi, immagini, PDF, video ed email cifrate (PGP/MIME) con allegati vengono mostrati direttamente nell’app.
+• Le firme vengono verificate e mostrano chi ha firmato.
+
+CIFRA E FIRMA
+• Cifra testi, file e immagini per una o più chiavi pubbliche salvate.
+• Firma con la tua YubiKey, con o senza cifratura.
+• Copia il risultato, salvalo come file o invialo dal menu Condividi.
+
+CHIAVI
+• Leggi la tua YubiKey e scarica la chiave pubblica corrispondente.
+• Trova le chiavi di altre persone su keys.openpgp.org o tramite WKD, oppure importale da un file. Confronta le impronte digitali a mano o mostra la tua come codice QR.
+• Non hai una YubiKey? Crea una chiave che resta nella Secure Enclave del tuo Mac e si conferma con Touch ID o la tua password.
+
+PRIVACY
+Nessun account, nessun tracciamento e nessuna analisi. Le tue chiavi restano sul Mac. L’app va online solo quando cerchi una chiave. Il testo decifrato non viene mai salvato sul dispositivo e il testo copiato viene cancellato dagli appunti dopo 90 secondi.
+
+Usa l’applet OpenPGP delle chiavi YubiKey Serie 5 tramite USB, con chiavi RSA, Curve25519 e NIST P-256/P-384. Compatibile con GnuPG e altri software OpenPGP. Disponibile anche per iPhone.

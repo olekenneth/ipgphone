@@ -102,14 +102,11 @@ extension DeviceKeyError: LocalizedError {
         case .unavailable:
             return localized("This device has no Secure Enclave, so the key cannot be created here.")
         case .noPasscode:
-            return localized(
-                "Set a passcode on the phone first. The key is protected with Face ID or the passcode.")
+            return DeviceText.noPasscode
         case .cancelled:
             return localized("Cancelled.")
         case .missingKey:
-            return localized(
-                "The private key is no longer on this device. Keys in the Secure Enclave do not move to a new phone."
-            )
+            return DeviceText.missingKey
         case .notDeviceKey:
             return localized("The key was not created on this device.")
         case .unsupported:

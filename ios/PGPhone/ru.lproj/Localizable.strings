@@ -321,3 +321,25 @@
 "Add %@ as a recipient?" = "Добавить %@ в получатели?";
 "Add recipient" = "Добавить получателя";
 "A link asked for this. Everyone you add can read the message." = "Это запрос по ссылке. Все добавленные получатели смогут прочитать сообщение.";
+
+/* Mac app */
+"If the message is for the key on the YubiKey, you enter the PIN in the next step. The message is checked first, so no PIN attempt is spent on a message that cannot be opened. If it is for a key on this Mac, you confirm with Touch ID or your password." = "Если сообщение адресовано ключу на YubiKey, PIN вводится на следующем шаге. Сначала проверяется сообщение, поэтому попытка ввода PIN не тратится на сообщение, которое нельзя открыть. Если оно адресовано ключу на этом Mac, подтвердите с помощью Touch ID или пароля.";
+"If you have no YubiKey, you can create a key on this Mac under Keys. The private key is then kept in the Secure Enclave." = "Если у вас нет YubiKey, можно создать ключ на этом Mac в разделе «Ключи». Закрытый ключ будет храниться в Secure Enclave.";
+"No YubiKey found. Connect it to the Mac and try again." = "YubiKey не найден. Подключите его к Mac и повторите попытку.";
+"Nothing is saved until you click Import. Compare the fingerprint with the owner before you trust the key." = "Ничего не сохраняется, пока вы не нажмете «Импортировать». Сверьте отпечаток с владельцем, прежде чем доверять ключу.";
+"Private key on this Mac" = "Закрытый ключ на этом Mac";
+"Reads the serial number, PIN status and fingerprints without entering the PIN. Connect the YubiKey to the Mac first." = "Считывает серийный номер, состояние PIN и отпечатки без ввода PIN. Сначала подключите YubiKey к Mac.";
+"Save as…" = "Сохранить как…";
+"Saved." = "Сохранено.";
+"Set a login password on the Mac first. The key is protected with Touch ID or your password." = "Сначала задайте пароль для входа на Mac. Ключ защищается с помощью Touch ID или пароля.";
+"Signed with the key on this Mac" = "Подпись ключом на этом Mac";
+"The PIN is sent only once and is not stored." = "PIN отправляется только один раз и не сохраняется.";
+"The content is shown without being saved. When you preview, save or share, it is written temporarily to the app and deleted when you clear the message or quit the app." = "Содержимое показывается без сохранения. При просмотре, сохранении или отправке оно временно записывается в приложение и удаляется, когда вы очищаете сообщение или завершаете приложение.";
+"The file is kept only temporarily in the app and is deleted when you quit the app." = "Файл хранится в приложении только временно и удаляется, когда вы завершаете приложение.";
+"The private key is kept in the Secure Enclave and cannot be read out, backed up or moved. It does not move to a new Mac, and it is gone if the Mac is lost or erased. Every use is confirmed with Touch ID or your password." = "Закрытый ключ хранится в Secure Enclave, и его нельзя извлечь, сохранить в резервной копии или перенести. Он не переносится на новый Mac и будет утрачен, если Mac потерян или стерт. Каждое использование подтверждается с помощью Touch ID или пароля.";
+"The private key is no longer on this device. Keys in the Secure Enclave do not move to a new Mac." = "Закрытого ключа больше нет на этом устройстве. Ключи в Secure Enclave не переносятся на новый Mac.";
+"You confirm with Touch ID or your password. Share the public key from the key details afterwards, so others can encrypt to you." = "Вы подтверждаете с помощью Touch ID или пароля. Затем поделитесь открытым ключом из сведений о ключе, чтобы другие могли шифровать для вас.";
+"create a new key on this Mac" = "создать новый ключ на этом Mac";
+"decrypt the message with the key “%@”" = "расшифровать сообщение ключом «%@»";
+"sign with the key “%@”" = "подписать ключом «%@»";
+"“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "«Поделиться файлом» отправляет сообщение как файл .asc, который получатель может сразу открыть в iPGPhone.";

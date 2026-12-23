@@ -1,0 +1,1 @@
+Dekrypter og signer OpenPGP-meldinger med YubiKey-en i Macen. Ingen konto, ingen sporing.

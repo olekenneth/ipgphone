@@ -28,11 +28,11 @@ struct ImportConfirmSheet: View {
                 Section {
                     if let error { ErrorRow(message: error) }
                 } footer: {
-                    Text("Nothing is saved until you tap Import. Compare the fingerprint with the owner before you trust the key.")
+                    Text(verbatim: DeviceText.importNote)
                 }
             }
             .navigationTitle("Import key")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -42,6 +42,7 @@ struct ImportConfirmSheet: View {
                 }
             }
         }
+        .sheetSize()
     }
 
     @ViewBuilder private func rows(_ preview: ImportPreview) -> some View {

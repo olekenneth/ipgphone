@@ -67,9 +67,9 @@ struct EncryptView: View {
                 }
             }
             .navigationTitle("Encrypt")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) { optionsMenu }
+                ToolbarItem(placement: .primaryAction) { optionsMenu }
             }
             .sheet(isPresented: $picking) {
                 RecipientPicker(selection: $recipients)
@@ -85,6 +85,8 @@ struct EncryptView: View {
             } message: { _ in
                 Text("A link asked for this. Everyone you add can read the message.")
             }
+            // The Mac has no compose sheets. Mail and Messages are in its share menu.
+            #if os(iOS)
             .sheet(isPresented: $mailing) {
                 MailComposer(
                     recipients: Recipients.mailAddresses(selectedKeys), body: result ?? ""
@@ -95,6 +97,7 @@ struct EncryptView: View {
                 MessageComposer(armored: result ?? "") { messaging = false }
                     .ignoresSafeArea()
             }
+            #endif
             .sheet(item: $preparedSignature) { prepared in
                 PinSheet(
                     title: "Sign",
@@ -325,6 +328,8 @@ struct EncryptView: View {
                 .toggleStyle(.button)
                 .labelStyle(.iconOnly)
                 Spacer()
+                // Hides the on-screen keyboard, which the Mac does not have.
+                #if os(iOS)
                 if editing {
                     Button {
                         editing = false
@@ -335,6 +340,7 @@ struct EncryptView: View {
                     .accessibilityLabel(Text("Done"))
                     .accessibilityIdentifier("composer.done")
                 }
+                #endif
                 Button {
                     encrypt()
                 } label: {
@@ -382,7 +388,7 @@ struct EncryptView: View {
 
     @ViewBuilder private var signingStatus: some View {
         if sign, store.isDeviceKey(store.ownKey) {
-            Text("Signed with the key on this iPhone")
+            Text(verbatim: DeviceText.signedWithDeviceKey)
         } else if sign {
             Text("Signed with the YubiKey and PIN")
         } else {
@@ -423,13 +429,21 @@ struct EncryptView: View {
             if let encryptedURL {
                 Section {
                     Label(encryptedURL.lastPathComponent, systemImage: "doc.badge.lock")
+                    #if os(macOS)
+                    // The Mac's share menu cannot save to a folder, so saving has its own button.
+                    ShareLink(item: encryptedURL) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    saveButton(encryptedURL)
+                    #else
                     ShareLink(item: encryptedURL) {
                         Label("Share or save", systemImage: "square.and.arrow.up")
                     }
+                    #endif
                 } header: {
                     Text("Encrypted file")
                 } footer: {
-                    Text("The file is kept only temporarily in the app and is deleted when the app goes to the background.")
+                    Text(verbatim: DeviceText.temporaryFileNote)
                 }
             }
 
@@ -454,7 +468,11 @@ struct EncryptView: View {
                         ShareLink(item: messageURL) {
                             Label("Share as file", systemImage: "arrow.up.doc")
                         }
+                        #if os(macOS)
+                        saveButton(messageURL)
+                        #endif
                     }
+                    #if os(iOS)
                     if MailComposer.canSend {
                         Button {
                             mailing = true
@@ -469,6 +487,7 @@ struct EncryptView: View {
                             Label("Send as message", systemImage: "message")
                         }
                     }
+                    #endif
                 } header: {
                     if result.hasPrefix("-----BEGIN PGP SIGNED MESSAGE-----") {
                         Text("Signed message")
@@ -477,7 +496,7 @@ struct EncryptView: View {
                     }
                 } footer: {
                     if messageURL != nil {
-                        Text("“Share as file” and “Send as message” send the message as an .asc file, which the recipient can open directly in iPGPhone.")
+                        Text(verbatim: DeviceText.shareAsFileNote)
                     }
                 }
             }
@@ -506,6 +525,21 @@ struct EncryptView: View {
             }
         }
     }
+
+    #if os(macOS)
+    /// "Save as…" for an encrypted file or message, with the Mac's save panel.
+    private func saveButton(_ url: URL) -> some View {
+        Button {
+            _ = MacFiles.saveCopy(of: url)
+        } label: {
+            Label {
+                Text(verbatim: DeviceText.saveFile)
+            } icon: {
+                Image(systemName: "folder")
+            }
+        }
+    }
+    #endif
 
     /// Empty text, no attachment and no result. Recipients and toggles are kept.
     private func startOver() {
@@ -656,7 +690,7 @@ extension EncryptView {
         signing = true
         error = nil
         let deviceKeys = store.deviceKeys
-        let reason = localized("Sign with the key “%@”.", prepared.signer.title)
+        let reason = DeviceText.signReason(keyTitle: prepared.signer.title)
         Task { @MainActor in
             defer { signing = false }
             do {
@@ -771,15 +805,16 @@ struct RecipientPicker: View {
             }
             .searchable(text: $query, prompt: Text("Name, email or fingerprint"))
             .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
+            .noAutocapitalization()
             .navigationTitle("Recipients")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
             }
         }
+        .sheetSize()
     }
 }
 

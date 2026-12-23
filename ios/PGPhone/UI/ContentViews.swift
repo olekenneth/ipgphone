@@ -1,8 +1,6 @@
 import ImageIO
-import Photos
 import QuickLook
 import SwiftUI
-import UIKit
 import WebKit
 
 // MARK: Images
@@ -10,7 +8,7 @@ import WebKit
 enum ImageThumbnail {
     /// A downscaled image straight from the data, without decoding the full image into memory.
     /// Respects the EXIF orientation.
-    static func make(_ data: Data, maxPixels: Int) -> UIImage? {
+    static func make(_ data: Data, maxPixels: Int) -> CGImage? {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else {
             return nil
@@ -22,10 +20,7 @@ enum ImageThumbnail {
                 kCGImageSourceShouldCacheImmediately: true,
                 kCGImageSourceThumbnailMaxPixelSize: maxPixels,
             ] as CFDictionary
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else {
-            return nil
-        }
-        return UIImage(cgImage: image)
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }
 }
 
@@ -34,14 +29,14 @@ struct ImagePreview: View {
     let data: Data
     let action: () -> Void
 
-    @State private var image: UIImage?
+    @State private var image: CGImage?
     @State private var failed = false
 
     var body: some View {
         Group {
             if let image {
                 Button(action: action) {
-                    Image(uiImage: image)
+                    Image(decorative: image, scale: 1)
                         .resizable()
                         .scaledToFit()
                         .frame(maxWidth: .infinity, maxHeight: 360)
@@ -70,82 +65,12 @@ struct ImagePreview: View {
     }
 }
 
-// MARK: Saving
-
-enum PhotoLibraryError: Error {
-    /// The user has not allowed the app to add to Photos.
-    case denied
-}
-
-enum PhotoLibrary {
-    /// Adds the image or video to Photos. Only asks for add-only access.
-    static func save(_ url: URL, kind: ContentKind) async throws {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else { throw PhotoLibraryError.denied }
-        try await PHPhotoLibrary.shared().performChanges {
-            let request = PHAssetCreationRequest.forAsset()
-            request.addResource(with: kind == .video ? .video : .photo, fileURL: url, options: nil)
-        }
-    }
-
-    static func describe(_ error: Error) -> String {
-        if error is PhotoLibraryError {
-            return localized(
-                "iPGPhone is not allowed to add to Photos. Turn it on in Settings → iPGPhone → Photos.")
-        }
-        return localized("Photos did not accept the file.")
-    }
-}
-
 /// A file to show in a sheet (save to Files, share).
 struct FileSheet: Identifiable {
     enum Action { case export, share }
     let id = UUID()
     let url: URL
     let action: Action
-}
-
-/// "Save to Files": the document picker in export mode. The file is copied, so the temporary
-/// one can be deleted afterwards.
-struct DocumentExporter: UIViewControllerRepresentable {
-    let url: URL
-    var onFinish: (Bool) -> Void = { _ in }
-
-    func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let onFinish: (Bool) -> Void
-        init(onFinish: @escaping (Bool) -> Void) { self.onFinish = onFinish }
-
-        func documentPicker(
-            _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
-        ) {
-            onFinish(true)
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            onFinish(false)
-        }
-    }
-}
-
-/// The share sheet for a file that is only written when the user asks for it.
-struct ActivityView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 // MARK: HTML
@@ -179,36 +104,37 @@ enum HTMLRules {
     }
 }
 
-/// Web view for decrypted HTML. Locked down: no scripts, no network access (content blocking
+/// The web view for decrypted HTML. Locked down: no scripts, no network access (content blocking
 /// and CSP), no stored data, and no navigation beyond the first load. Links are sent to
 /// `onLink`, which asks the user before anything is opened.
-struct HTMLView: UIViewRepresentable {
-    let html: String
-    let rules: WKContentRuleList
-    let onLink: (URL) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(onLink: onLink) }
-
-    func makeUIView(context: Context) -> WKWebView {
+///
+/// The configuration and the navigation policy are here, shared by both platforms. `HTMLView`
+/// (one per platform) only puts the view into SwiftUI.
+enum HTMLWebView {
+    @MainActor static func make(
+        html: String, rules: WKContentRuleList, coordinator: Coordinator
+    ) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         configuration.userContentController.add(rules)
-        configuration.dataDetectorTypes = []
         configuration.mediaTypesRequiringUserActionForPlayback = .all
+        #if os(iOS)
+        configuration.dataDetectorTypes = []
         configuration.allowsInlineMediaPlayback = false
+        #endif
 
         let view = WKWebView(frame: .zero, configuration: configuration)
-        view.navigationDelegate = context.coordinator
+        view.navigationDelegate = coordinator
         view.allowsLinkPreview = false
+        #if os(iOS)
         view.isOpaque = false
         view.backgroundColor = .clear
+        #endif
         view.loadHTMLString(HTMLContent.prepare(html), baseURL: nil)
         return view
     }
-
-    func updateUIView(_ view: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         let onLink: (URL) -> Void
@@ -306,13 +232,14 @@ struct HTMLSheet: View {
             HTMLContentView(html: html, height: nil)
                 .padding(.horizontal, 4)
                 .navigationTitle(Text(verbatim: title))
-                .navigationBarTitleDisplayMode(.inline)
+                .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Close") { dismiss() }
                     }
                 }
         }
+        .sheetSize(width: 720, height: 640)
     }
 }
 
@@ -338,11 +265,12 @@ struct DecryptedItemRows: View {
     var body: some View {
         content
             .quickLookPreview($previewURL)
+            #if os(iOS)
             .sheet(item: $sheet) { sheet in
                 switch sheet.action {
                 case .export:
                     DocumentExporter(url: sheet.url) { saved in
-                        if saved { status = localized("Saved to Files.") }
+                        if saved { status = DeviceText.savedFile }
                         self.sheet = nil
                     }
                     .ignoresSafeArea()
@@ -351,6 +279,7 @@ struct DecryptedItemRows: View {
                         .presentationDetents([.medium, .large])
                 }
             }
+            #endif
             .sheet(isPresented: $fullScreenHTML) {
                 HTMLSheet(title: item.name, html: item.text ?? "")
             }
@@ -432,6 +361,7 @@ struct DecryptedItemRows: View {
                 Label("Preview", systemImage: "eye")
             }
         }
+        #if os(iOS)
         if offersFile, item.kind.savesToPhotos {
             Button {
                 saveToPhotos()
@@ -442,11 +372,16 @@ struct DecryptedItemRows: View {
             }
             .disabled(savingToPhotos)
         }
+        #endif
         if offersFile {
             Button {
                 open(.export)
             } label: {
-                Label("Save to Files", systemImage: "folder")
+                Label {
+                    Text(verbatim: DeviceText.saveFile)
+                } icon: {
+                    Image(systemName: "folder")
+                }
             }
             Button {
                 open(.share)
@@ -482,9 +417,21 @@ struct DecryptedItemRows: View {
     private func open(_ action: FileSheet.Action) {
         status = nil
         error = nil
-        if let url = file() { sheet = FileSheet(url: url, action: action) }
+        guard let url = file() else { return }
+        #if os(macOS)
+        // The Mac has panels of its own for this, so no sheet is involved.
+        switch action {
+        case .export:
+            if MacFiles.saveCopy(of: url) { status = DeviceText.savedFile }
+        case .share:
+            MacFiles.share(url)
+        }
+        #else
+        sheet = FileSheet(url: url, action: action)
+        #endif
     }
 
+    #if os(iOS)
     private func saveToPhotos() {
         status = nil
         error = nil
@@ -502,4 +449,5 @@ struct DecryptedItemRows: View {
             }
         }
     }
+    #endif
 }
