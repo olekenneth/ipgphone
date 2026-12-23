@@ -1,6 +1,6 @@
 //! Assembles OpenPGP messages packet by packet.
 //!
-//! rPGP 0.22.1's `MessageBuilder` never writes the file name into the literal data packet, so the
+//! rPGP's `MessageBuilder` never writes the file name into the literal data packet, so the
 //! messages are built here from rPGP's packets: a literal data packet (with file name), optionally
 //! a one-pass signature and signature around it, and optionally PKESKs and SEIPD v1 (AES-256) outside.
 

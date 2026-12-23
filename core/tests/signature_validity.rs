@@ -2,8 +2,13 @@
 //! dated in the future, and signing subkeys without a back signature.
 
 use pgp::{
-    composed::{ArmorOptions, Deserializable, SignedPublicKey, SignedPublicSubKey, SignedSecretKey},
+    composed::{
+        ArmorOptions, Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey,
+        SignedSecretKey,
+    },
+    crypto::hash::HashAlgorithm,
     packet::KeyFlags,
+    ser::Serialize,
     types::{KeyDetails, Password},
 };
 use ipgphone_core::*;
@@ -147,4 +152,63 @@ fn weak_hashes_are_not_valid() {
             }
         }
     }
+}
+
+/// A detached signature over `data` made with the primary key of a fixture, as bytes.
+fn primary_signature(name: &str, data: &[u8]) -> Vec<u8> {
+    let (secret, _) = SignedSecretKey::from_string(&fixture(name, "secret.asc")).unwrap();
+    let signature = DetachedSignature::sign_binary_data(
+        &mut rand::rng(),
+        &secret.primary_key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        data,
+    )
+    .unwrap();
+    let mut out = Vec::new();
+    signature.to_writer(&mut out).unwrap();
+    out
+}
+
+/// The primary key of this fixture is flagged for certifying only; signing is the subkey's job.
+/// A message signature from the primary key is therefore not valid, as for a subkey without
+/// the signing flag.
+#[test]
+fn primary_key_without_the_signing_flag_is_not_valid() {
+    let data = b"signed with a key that may only certify";
+    let signature = primary_signature("sign-ed25519", data);
+    let status =
+        verify_detached(data.to_vec(), signature, vec![fixture("sign-ed25519", "cert.asc")])
+            .unwrap();
+    assert!(matches!(status, SignatureStatus::Invalid { .. }), "{status:?}");
+
+    // Control: a primary key that is flagged for signing.
+    let signature = primary_signature("sign-rsa2048", data);
+    let status =
+        verify_detached(data.to_vec(), signature, vec![fixture("sign-rsa2048", "cert.asc")])
+            .unwrap();
+    assert!(matches!(status, SignatureStatus::Valid { .. }), "{status:?}");
+}
+
+/// Only the first signatures of a message are judged, so a message with thousands of signature
+/// packets cannot keep the app busy. A signature beyond the limit is ignored, never accepted.
+#[test]
+fn signatures_beyond_the_limit_are_ignored() {
+    let data = b"many signatures".to_vec();
+    let known = vec![fixture("sign-rsa2048", "cert.asc")];
+    let valid = primary_signature("sign-rsa2048", &data);
+    let unknown = primary_signature("sign-nistp256", &data);
+
+    let mut valid_first = valid.clone();
+    let mut valid_last = Vec::new();
+    for _ in 0..16 {
+        valid_first.extend_from_slice(&unknown);
+        valid_last.extend_from_slice(&unknown);
+    }
+    valid_last.extend_from_slice(&valid);
+
+    let status = verify_detached(data.clone(), valid_first, known.clone()).unwrap();
+    assert!(matches!(status, SignatureStatus::Valid { .. }), "{status:?}");
+    let status = verify_detached(data, valid_last, known).unwrap();
+    assert!(matches!(status, SignatureStatus::UnknownSigner { .. }), "{status:?}");
 }

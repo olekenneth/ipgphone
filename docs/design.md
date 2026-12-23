@@ -110,7 +110,9 @@ How the safety rules below apply on the Mac:
 - **App switcher:** while decrypted content is open, the app is covered as soon as it is inactive.
 - **Keyboards:** third-party keyboards are not allowed in the app.
 - **Signatures** count as valid only when the key was valid at signing time and the hash is not
-  MD5, SHA-1 or RIPEMD-160. Signing subkeys must have a back signature.
+  MD5, SHA-1 or RIPEMD-160. The key that signed must be flagged for signing (a primary key that
+  may only certify does not count), and signing subkeys must have a back signature. Only the
+  first 16 signatures of a message are judged; the rest are ignored.
 - **Importing keys:** nothing is stored before the user confirms a sheet that shows the fingerprint
   and what changes. A saved key is merged with the new copy, never replaced, so an old copy cannot
   undo a revocation. The own key is never changed by an import unless the user turns that on.
@@ -147,8 +149,9 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 
 - KDF-DO hashing is verified against rPGP and Python, not against a real card with KDF on.
 - Touch policy over NFC is untested; `6985` gives a "Touch the YubiKey" message.
-- The PIN field and the plaintext are Swift strings and cannot be zeroed. The core zeroes its own
-  copies.
+- The PIN field and the plaintext are Swift strings and cannot be zeroed. The core zeroes the
+  copies it works on, but UniFFI copies every argument and result on the way in and out, and
+  those copies are freed without being zeroed.
 - Phone keys have no revocation certificate and no expiry.
 - MD5 and SHA-1 are rejected for signatures on messages, but self-signatures on keys are still
   accepted with whatever hashes rPGP allows, because old keys use SHA-1.
