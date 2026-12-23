@@ -117,7 +117,9 @@ How the safety rules below apply on the Mac:
   and what changes. A saved key is merged with the new copy, never replaced, so an old copy cannot
   undo a revocation. The own key is never changed by an import unless the user turns that on.
 - **Fetching keys:** HTTPS only, also after redirects, and the download stops at 2 MB.
-- **Links:** `ipgphone://encrypt?to=` cannot add a recipient to a draft without asking.
+- **Links:** `ipgphone://encrypt?to=` cannot change who a message is encrypted to without asking.
+  It selects the recipient only when nothing is written and nobody is selected; otherwise the
+  user is asked, and nobody is ever removed.
 - **Share extension:** CoreNFC does not work in extensions, so the extension only encrypts. No
   recipients are selected in advance.
 - **NFC and USB-C entitlements:** OpenPGP AID `D27600012401` in the ISO 7816 select identifiers,
@@ -152,6 +154,11 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 - The PIN field and the plaintext are Swift strings and cannot be zeroed. The core zeroes the
   copies it works on, but UniFFI copies every argument and result on the way in and out, and
   those copies are freed without being zeroed.
+- Decrypted text can be selected, and "Copy" in the system's own menu puts the selection on the
+  ordinary clipboard: no expiry, and Universal Clipboard may pass it on. Only the app's Copy
+  button keeps the text on this device and removes it after 90 seconds.
+- The privacy shield covers decrypted content. A message being written in Encrypt stays visible
+  in the app switcher.
 - Phone keys have no revocation certificate and no expiry.
 - MD5 and SHA-1 are rejected for signatures on messages, but self-signatures on keys are still
   accepted with whatever hashes rPGP allows, because old keys use SHA-1.

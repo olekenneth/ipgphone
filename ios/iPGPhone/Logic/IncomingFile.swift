@@ -31,6 +31,18 @@ enum IncomingFile {
 
     private static let publicKeyHeader = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
 
+    /// Tells whether `path` is a copy the system made for the app when a file was opened in it:
+    /// a file in an inbox folder inside the app's own container (`home`). The system names the
+    /// folders `Inbox` (in Documents) and `<bundle ID>-Inbox` (in tmp). Such a copy is deleted
+    /// once it has been read; a file opened in place is never touched.
+    static func isInboxCopy(path: String, home: String) -> Bool {
+        let root = home.hasSuffix("/") ? home : home + "/"
+        guard path.hasPrefix(root) else { return false }
+        // The folders above the file, not the file's own name.
+        let folders = path.dropFirst(root.count).split(separator: "/").dropLast()
+        return folders.contains { $0 == "Inbox" || $0.hasSuffix("-Inbox") }
+    }
+
     /// Decides what the content is from the armor or the packet header. An `.asc` file can be
     /// either. In binary, only a message starting with a session key packet (tag 1 or 3) and a
     /// public key (tag 6) are accepted. The core decides the rest.

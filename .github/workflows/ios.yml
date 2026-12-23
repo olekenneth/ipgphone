@@ -1,7 +1,7 @@
 # Builds the iPhone app and runs the tests in an iPhone simulator, and builds the Mac app.
 #
 # Started manually (Actions → iOS → Run workflow, or `gh workflow run ios.yml`), not on every
-# push: macOS minutes count ten times against the quota in a private repository.
+# push: a macOS run takes a long time, and nothing here needs it for every commit.
 name: iOS
 
 on:

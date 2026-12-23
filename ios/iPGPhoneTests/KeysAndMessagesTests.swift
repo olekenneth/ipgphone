@@ -3,6 +3,30 @@ import XCTest
 @testable import iPGPhone
 
 final class KeysAndMessagesTests: XCTestCase {
+    func testOnlyTheSystemsInboxCopiesAreDeleted() {
+        let home = "/var/mobile/Containers/Data/Application/1234"
+        for path in [
+            "/Documents/Inbox/message.asc",
+            "/tmp/no.pgphone.PGPhone-Inbox/message.asc",
+            "/tmp/no.pgphone.PGPhone-Inbox/folder/message.asc",
+        ] {
+            XCTAssertTrue(IncomingFile.isInboxCopy(path: home + path, home: home), path)
+        }
+        for path in [
+            "/Documents/message.asc",
+            "/Documents/MyInbox/message.asc",
+            "/Documents/Inbox",
+            "/Documents/Not the Inbox/message.asc",
+        ] {
+            XCTAssertFalse(IncomingFile.isInboxCopy(path: home + path, home: home), path)
+        }
+        // Outside the container: a file opened in place, also when a folder is called Inbox.
+        XCTAssertFalse(
+            IncomingFile.isInboxCopy(path: "/Users/kari/Inbox/message.asc", home: home))
+        XCTAssertFalse(
+            IncomingFile.isInboxCopy(path: home + "-other/Documents/Inbox/a.asc", home: home))
+    }
+
     private var directory: URL!
 
     override func setUp() {

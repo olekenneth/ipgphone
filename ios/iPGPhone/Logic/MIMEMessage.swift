@@ -144,12 +144,23 @@ enum MIMEMessage {
             && part.fileName == nil && part.text != nil
     }
 
+    /// Tells whether a content type is a plain image type such as `image/png` or
+    /// `image/svg+xml`. The type goes into the HTML as part of a `data:` URL, so it must not
+    /// contain anything that could end the attribute it is in.
+    static func isImageType(_ type: String) -> Bool {
+        let prefix = "image/"
+        guard type.hasPrefix(prefix), type.count > prefix.count else { return false }
+        return type.dropFirst(prefix.count).unicodeScalars.allSatisfy {
+            ("a"..."z").contains($0) || ("0"..."9").contains($0) || ".+-".unicodeScalars.contains($0)
+        }
+    }
+
     /// Replaces `cid:` links to images in the message with `data:` URLs, so they show offline.
     static func inlineImages(in html: String, parts: [MIMEPart]) -> (String, Set<String>) {
         var result = html
         var used = Set<String>()
         for part in parts {
-            guard let id = part.contentID, !id.isEmpty, part.contentType.hasPrefix("image/") else {
+            guard let id = part.contentID, !id.isEmpty, isImageType(part.contentType) else {
                 continue
             }
             let reference = "cid:" + id

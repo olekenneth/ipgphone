@@ -125,11 +125,12 @@ final class Router: ObservableObject {
         return localized("The file could not be read.")
     }
 
-    /// Deletes only files in the app's own container. Files opened in place are left untouched.
+    /// Deletes only the copies the system put in the app's own container. Files opened in place
+    /// are left untouched.
     private static func removeInboxCopy(_ url: URL) {
         let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
         let path = url.resolvingSymlinksInPath().path
-        guard path.hasPrefix(home + "/"), path.contains("Inbox/") else { return }
+        guard IncomingFile.isInboxCopy(path: path, home: home) else { return }
         try? FileManager.default.removeItem(at: url)
     }
 }

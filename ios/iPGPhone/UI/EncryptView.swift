@@ -32,7 +32,7 @@ struct EncryptView: View {
     @State private var error: String?
     @State private var copied = false
     @State private var picking = false
-    /// A recipient from a URL, until the user has said yes to adding it to the draft.
+    /// A recipient from a URL, until the user has said yes to adding it.
     @State private var requested: StoredKey?
     @State private var loaded = false
     @FocusState private var editing: Bool
@@ -554,7 +554,8 @@ struct EncryptView: View {
     private func takeReply() {
         guard let reply = router.reply else { return }
         router.reply = nil
-        // From a URL: a draft the user has started on is not given a new reader without asking.
+        // From a URL: neither a draft nor a selection of other recipients is given a new reader
+        // without asking.
         if !reply.clearText, let recipient = reply.recipient,
             let key = store.key(fingerprint: recipient)
         {

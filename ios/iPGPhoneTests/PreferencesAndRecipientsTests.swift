@@ -268,15 +268,25 @@ final class PreferencesAndRecipientsTests: XCTestCase {
 }
 
 final class AppURLTests: XCTestCase {
-    func testAURLCannotAddAReaderToADraft() {
-        XCTAssertEqual(
-            RecipientRequest.decide(recipient: "A", selected: ["B"], hasDraft: false), .select)
-        XCTAssertEqual(
-            RecipientRequest.decide(recipient: "A", selected: ["B"], hasDraft: true), .ask)
+    func testAURLCannotChangeTheReadersWithoutAsking() {
+        for hasDraft in [false, true] {
+            // Another selection: the user is asked, with or without a draft. The selection is
+            // remembered, so the next message would otherwise go to someone else.
+            XCTAssertEqual(
+                RecipientRequest.decide(recipient: "A", selected: ["B"], hasDraft: hasDraft), .ask)
+            // Already a recipient, alone or with others: nothing changes, and nobody is removed.
+            XCTAssertEqual(
+                RecipientRequest.decide(recipient: "A", selected: ["A"], hasDraft: hasDraft),
+                .nothing)
+            XCTAssertEqual(
+                RecipientRequest.decide(recipient: "A", selected: ["A", "B"], hasDraft: hasDraft),
+                .nothing)
+        }
+        // Nobody selected: with a draft the user is asked, without one the recipient is selected.
         XCTAssertEqual(
             RecipientRequest.decide(recipient: "A", selected: [], hasDraft: true), .ask)
         XCTAssertEqual(
-            RecipientRequest.decide(recipient: "A", selected: ["A", "B"], hasDraft: true), .nothing)
+            RecipientRequest.decide(recipient: "A", selected: [], hasDraft: false), .select)
     }
 
     func testParsesActions() {

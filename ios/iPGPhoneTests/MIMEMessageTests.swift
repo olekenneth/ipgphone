@@ -111,6 +111,32 @@ final class MIMEMessageTests: XCTestCase {
         XCTAssertEqual(display.attachments, [])
     }
 
+    func testImageTypeWithOtherCharactersIsNotInlined() throws {
+        let message = """
+            Content-Type: multipart/related; boundary="rel"
+
+            --rel
+            Content-Type: text/html; charset=utf-8
+
+            <html><img src="cid:logo@example"></html>
+            --rel
+            Content-Type: image/png"><b
+            Content-ID: <logo@example>
+            Content-Transfer-Encoding: base64
+
+            \(Data(png).base64EncodedString())
+            --rel--
+            """
+        let display = try XCTUnwrap(MIMEMessage.display(Data(message.utf8)))
+        let html = try XCTUnwrap(display.body?.text)
+        XCTAssertFalse(html.contains("data:"), html)
+        XCTAssertTrue(MIMEMessage.isImageType("image/png"))
+        XCTAssertTrue(MIMEMessage.isImageType("image/svg+xml"))
+        XCTAssertFalse(MIMEMessage.isImageType("image/"))
+        XCTAssertFalse(MIMEMessage.isImageType("image/png;x"))
+        XCTAssertFalse(MIMEMessage.isImageType("text/html"))
+    }
+
     func testSinglePartHTMLAndSignedMessage() throws {
         let html = "Content-Type: text/html; charset=utf-8\n\n<p>hei</p>\n"
         XCTAssertEqual(MIMEMessage.display(Data(html.utf8))?.body?.kind, .html)

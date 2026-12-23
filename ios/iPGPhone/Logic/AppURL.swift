@@ -38,19 +38,21 @@ enum AppURL: Equatable {
 }
 
 /// What to do when an `ipgphone://encrypt?to=` URL names a recipient. Any web page or app can open
-/// such a URL, so it must not change who can read a message the user has already started on.
+/// such a URL, so it must not change who can read a message without the user saying yes: not a
+/// message the user has started on, and not the next one either (the selection is remembered).
 enum RecipientRequest: Equatable {
-    /// Nothing has been written: the recipient is selected.
+    /// Nothing has been written and nobody is selected: the recipient is selected.
     case select
-    /// There is a draft: the user is asked before the recipient is added.
+    /// There is a draft or a selection of other recipients: the user is asked before the
+    /// recipient is added.
     case ask
-    /// There is a draft, and the recipient is already selected.
+    /// The recipient is already selected. Nobody else is removed.
     case nothing
 
     static func decide(recipient: String, selected: Set<String>, hasDraft: Bool)
         -> RecipientRequest
     {
-        guard hasDraft else { return .select }
-        return selected.contains(recipient) ? .nothing : .ask
+        if selected.contains(recipient) { return .nothing }
+        return hasDraft || !selected.isEmpty ? .ask : .select
     }
 }
