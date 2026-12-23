@@ -13,6 +13,8 @@
 "Found no valid OpenPGP message. The text must contain the whole block from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”." = "Fant ingen gyldig OpenPGP-melding. Teksten må inneholde hele blokken fra «-----BEGIN PGP MESSAGE-----» til «-----END PGP MESSAGE-----».";
 "Import your public key under Keys first. It is needed to find out which key the message is for." = "Importer den offentlige nøkkelen din under Nøkler først. Den trengs for å finne ut hvilken nøkkel meldingen er til.";
 "The message is not encrypted to any of your keys." = "Meldingen er ikke kryptert til noen av nøklene dine.";
+"The key is not known as yours" = "Nøkkelen er ikke kjent som din";
+"The message is encrypted to a key the app has not seen on your YubiKey. Choose it only if the key is yours." = "Meldingen er kryptert til en nøkkel appen ikke har sett på YubiKey-en din. Velg den bare hvis nøkkelen er din.";
 "The message uses something that is not supported: %@." = "Meldingen bruker noe som ikke støttes: %@.";
 "The address must start with https://." = "Adressen må begynne med https://.";
 "No key found." = "Fant ingen nøkkel.";

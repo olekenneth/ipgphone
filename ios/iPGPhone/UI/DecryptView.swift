@@ -15,6 +15,9 @@ struct DecryptView: View {
     @State private var pendingSigner: PendingImport?
     /// The message ready for the card. Set while the PIN sheet is shown.
     @State private var prepared: PreparedDecryption?
+    /// The keys the message is encrypted to when none of them is known as the user's own. The
+    /// user chooses one before the PIN sheet opens.
+    @State private var unconfirmed: [PreparedDecryption] = []
     /// Set while the Secure Enclave decrypts (waiting for Face ID or passcode).
     @State private var decrypting = false
     /// The plaintext content, recognised by type. Set together with `result`.
@@ -139,8 +142,27 @@ struct DecryptView: View {
                         try await session.decipher(
                             prepared.request, pin: pin, allowLastAttempt: allowLastAttempt)
                     }
+                    // The card held the key and took the PIN: the key is the user's.
+                    store.noteCardKey(prepared.request.keyFingerprint)
                     present(try prepared.finish(cardResponse: response, knownKeys: store.keys))
                 }
+            }
+            .confirmationDialog(
+                "The key is not known as yours",
+                isPresented: Binding(
+                    get: { !unconfirmed.isEmpty }, set: { if !$0 { unconfirmed = [] } }),
+                titleVisibility: .visible
+            ) {
+                ForEach(unconfirmed) { candidate in
+                    Button {
+                        prepared = candidate
+                    } label: {
+                        Text(verbatim: candidate.key.title)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The message is encrypted to a key the app has not seen on your YubiKey. Choose it only if the key is yours.")
             }
             .sheet(item: $pendingSigner) { pending in
                 ImportConfirmSheet(pending: pending) { _ in verifyAgain() }
@@ -311,12 +333,19 @@ struct DecryptView: View {
 
     private func prepare(data: Data) {
         do {
-            // Keys on this iPhone are tried first, so the YubiKey is only needed when necessary.
-            let prepared = try Messages.prepare(data: data, keys: store.keysForDecryption)
-            if store.isDeviceKey(prepared.key) {
-                decryptOnDevice(prepared)
-            } else {
-                self.prepared = prepared
+            // Keys on this iPhone are tried first, so the YubiKey is only needed when necessary,
+            // and only keys known as the user's own are used without asking.
+            switch try Messages.candidates(
+                data: data, keys: store.keysForDecryption, own: store.ownKeys)
+            {
+            case .mine(let prepared):
+                if store.isDeviceKey(prepared.key) {
+                    decryptOnDevice(prepared)
+                } else {
+                    self.prepared = prepared
+                }
+            case .unconfirmed(let candidates):
+                unconfirmed = Array(candidates.prefix(5))
             }
         } catch {
             // A message that is only signed opens without the card.

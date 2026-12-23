@@ -13,6 +13,8 @@
 "Found no valid OpenPGP message. The text must contain the whole block from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”." = "有効なOpenPGPメッセージが見つかりません。テキストには「-----BEGIN PGP MESSAGE-----」から「-----END PGP MESSAGE-----」までのブロック全体が含まれている必要があります。";
 "Import your public key under Keys first. It is needed to find out which key the message is for." = "先に「鍵」で自分の公開鍵をインポートしてください。メッセージがどの鍵宛てかを調べるのに必要です。";
 "The message is not encrypted to any of your keys." = "このメッセージはあなたのどの鍵宛てにも暗号化されていません。";
+"The key is not known as yours" = "この鍵はあなたの鍵として登録されていません";
+"The message is encrypted to a key the app has not seen on your YubiKey. Choose it only if the key is yours." = "このメッセージは、Appがあなたの YubiKey で確認したことのない鍵に暗号化されています。あなたの鍵である場合にのみ選択してください。";
 "The message uses something that is not supported: %@." = "このメッセージはサポートされていない機能を使用しています: %@。";
 "The address must start with https://." = "アドレスはhttps://で始まる必要があります。";
 "No key found." = "鍵が見つかりません。";

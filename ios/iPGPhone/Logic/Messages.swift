@@ -29,6 +29,34 @@ struct PreparedDecryption: Equatable, Identifiable {
     }
 }
 
+/// The keys that count as the user's own when a message is decrypted. The app stores public keys
+/// only, so it cannot tell from the keys themselves which ones the user holds.
+struct OwnKeys: Equatable {
+    /// Primary fingerprints of the keys in the Secure Enclave on this device.
+    var device: Set<String> = []
+    /// Primary fingerprint of the key chosen as the user's own.
+    var ownKey: String?
+    /// Fingerprints of decryption keys seen on the user's YubiKey: read under Keys, or used for
+    /// a decryption that succeeded. These are the fingerprints of the keys themselves, not of
+    /// the certificates they are in, because a certificate can list a subkey that belongs to
+    /// someone else.
+    var card: Set<String> = []
+
+    func holds(_ prepared: PreparedDecryption) -> Bool {
+        device.contains(prepared.key.id) || prepared.key.id == ownKey
+            || card.contains(prepared.request.keyFingerprint)
+    }
+}
+
+/// What a message can be decrypted with.
+enum DecryptionCandidates: Equatable {
+    /// A key known as the user's own.
+    case mine(PreparedDecryption)
+    /// Only stored keys that are not known as the user's: every one the message is encrypted
+    /// to. None of them is used before the user has said that the key is theirs.
+    case unconfirmed([PreparedDecryption])
+}
+
 enum Messages {
     private static let begin = "-----BEGIN PGP MESSAGE-----"
     private static let end = "-----END PGP MESSAGE-----"
@@ -90,6 +118,38 @@ enum Messages {
         }
         if let unsupported { throw MessageError.unsupported(unsupported) }
         // If parsing fails for all keys, it is the message that is broken.
+        throw invalid == keys.count ? MessageError.notAMessage : MessageError.noMatchingKey
+    }
+
+    /// Like `prepare(data:keys:)`, but takes only a key known as the user's own, as GnuPG takes
+    /// only keys it has the private key for. A message to a recipient and to the user is then
+    /// never opened with the recipient's key. When the message is encrypted to stored keys that
+    /// are not known as the user's, all of them are returned for the user to choose from.
+    static func candidates(data message: Data, keys: [StoredKey], own: OwnKeys) throws
+        -> DecryptionCandidates
+    {
+        guard !keys.isEmpty else { throw MessageError.noKeys }
+
+        var unsupported: String?
+        var invalid = 0
+        var others = [PreparedDecryption]()
+        for key in keys {
+            do {
+                let request = try inspectMessage(
+                    message: message, recipientCert: key.info.armored)
+                let prepared = PreparedDecryption(message: message, key: key, request: request)
+                if own.holds(prepared) { return .mine(prepared) }
+                others.append(prepared)
+            } catch CoreError.Unsupported(let code, let detail) {
+                unsupported = unsupported ?? ErrorText.unsupported(code, detail)
+            } catch CoreError.InvalidInput {
+                invalid += 1
+            } catch {
+                continue
+            }
+        }
+        if !others.isEmpty { return .unconfirmed(others) }
+        if let unsupported { throw MessageError.unsupported(unsupported) }
         throw invalid == keys.count ? MessageError.notAMessage : MessageError.noMatchingKey
     }
 

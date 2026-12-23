@@ -14,12 +14,13 @@ struct Preferences {
         static let recentRecipients = "recentRecipients"
         static let selectedRecipients = "selectedRecipients"
         static let signMessages = "signMessages"
+        static let cardKeys = "cardKeyFingerprints"
     }
 
     /// All keys the settings are stored under, for moving to the App Group.
     static let allKeys = [
         Key.ownKey, Key.encryptToSelf, Key.recentRecipients, Key.selectedRecipients,
-        Key.signMessages,
+        Key.signMessages, Key.cardKeys,
     ]
 
     /// How many recently used recipients are remembered.
@@ -30,6 +31,26 @@ struct Preferences {
     var ownKeyFingerprint: String? {
         get { defaults.string(forKey: Key.ownKey) }
         nonmutating set { defaults.set(newValue, forKey: Key.ownKey) }
+    }
+
+    /// Fingerprints of the decryption keys seen on the user's YubiKey (see `OwnKeys.card`).
+    var cardKeyFingerprints: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.cardKeys) ?? []) }
+        nonmutating set { defaults.set(newValue.sorted(), forKey: Key.cardKeys) }
+    }
+
+    /// Remembers a decryption key seen on the card. An empty slot has no fingerprint.
+    func noteCardKey(_ fingerprint: String?) {
+        guard let fingerprint, !fingerprint.isEmpty else { return }
+        var known = cardKeyFingerprints
+        if known.insert(fingerprint).inserted { cardKeyFingerprints = known }
+    }
+
+    /// Forgets the card keys that are in a certificate being deleted.
+    func forgetCardKeys(in fingerprints: [String]) {
+        let known = cardKeyFingerprints
+        let left = known.subtracting(fingerprints)
+        if left != known { cardKeyFingerprints = left }
     }
 
     /// "Also encrypt to me". On by default, so the user can read what they have sent.

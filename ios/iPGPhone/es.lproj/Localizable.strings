@@ -13,6 +13,8 @@
 "Found no valid OpenPGP message. The text must contain the whole block from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”." = "No se encontró ningún mensaje OpenPGP válido. El texto debe contener el bloque completo desde «-----BEGIN PGP MESSAGE-----» hasta «-----END PGP MESSAGE-----».";
 "Import your public key under Keys first. It is needed to find out which key the message is for." = "Primero importa tu clave pública en Claves. Se necesita para saber a qué clave va dirigido el mensaje.";
 "The message is not encrypted to any of your keys." = "El mensaje no está cifrado para ninguna de tus claves.";
+"The key is not known as yours" = "La clave no se conoce como tuya";
+"The message is encrypted to a key the app has not seen on your YubiKey. Choose it only if the key is yours." = "El mensaje está cifrado para una clave que la app no ha visto en tu YubiKey. Elígela solo si la clave es tuya.";
 "The message uses something that is not supported: %@." = "El mensaje usa algo que no es compatible: %@.";
 "The address must start with https://." = "La dirección debe empezar por https://.";
 "No key found." = "No se encontró ninguna clave.";

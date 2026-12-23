@@ -13,6 +13,8 @@
 "Found no valid OpenPGP message. The text must contain the whole block from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”." = "未找到有效的 OpenPGP 消息。文本必须包含从“-----BEGIN PGP MESSAGE-----”到“-----END PGP MESSAGE-----”的完整区块。";
 "Import your public key under Keys first. It is needed to find out which key the message is for." = "请先在“密钥”中导入你的公钥。需要用它来确定消息是发给哪个密钥的。";
 "The message is not encrypted to any of your keys." = "此消息未使用你的任何密钥加密。";
+"The key is not known as yours" = "此密钥未被识别为你的密钥";
+"The message is encrypted to a key the app has not seen on your YubiKey. Choose it only if the key is yours." = "此信息加密给了 App 未曾在你的 YubiKey 上见过的密钥。仅当该密钥属于你时才选择它。";
 "The message uses something that is not supported: %@." = "此消息使用了不受支持的内容：%@。";
 "The address must start with https://." = "地址必须以 https:// 开头。";
 "No key found." = "未找到密钥。";

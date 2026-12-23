@@ -13,6 +13,8 @@
 "Found no valid OpenPGP message. The text must contain the whole block from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”." = "Не найдено действительное сообщение OpenPGP. Текст должен содержать весь блок от «-----BEGIN PGP MESSAGE-----» до «-----END PGP MESSAGE-----».";
 "Import your public key under Keys first. It is needed to find out which key the message is for." = "Сначала импортируйте свой открытый ключ в разделе «Ключи». Он нужен, чтобы определить, какому ключу адресовано сообщение.";
 "The message is not encrypted to any of your keys." = "Сообщение не зашифровано ни для одного из ваших ключей.";
+"The key is not known as yours" = "Ключ не известен как ваш";
+"The message is encrypted to a key the app has not seen on your YubiKey. Choose it only if the key is yours." = "Сообщение зашифровано для ключа, который приложение не видело на вашем YubiKey. Выбирайте его, только если это ваш ключ.";
 "The message uses something that is not supported: %@." = "В сообщении используется то, что не поддерживается: %@.";
 "The address must start with https://." = "Адрес должен начинаться с https://.";
 "No key found." = "Ключ не найден.";

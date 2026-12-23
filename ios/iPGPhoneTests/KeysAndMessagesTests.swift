@@ -179,6 +179,67 @@ final class KeysAndMessagesTests: XCTestCase {
             [recipient.id, own.id])
     }
 
+    /// Only a key known as the user's own is used without asking.
+    func testOnlyKeysKnownAsMineDecryptWithoutAsking() throws {
+        let recipient = try Fixture.key("cv25519")
+        let own = try Fixture.key("rsa2048")
+        let stored = [recipient, own]
+        let both = try encryptData(
+            data: Data("hei".utf8), fileName: "",
+            recipientCerts: [recipient.info.armored, own.info.armored], armored: true)
+        func candidates(_ ownKeys: OwnKeys) throws -> DecryptionCandidates {
+            try Messages.candidates(data: both, keys: stored, own: ownKeys)
+        }
+        func mine(_ ownKeys: OwnKeys) throws -> String? {
+            if case .mine(let prepared) = try candidates(ownKeys) { return prepared.key.id }
+            return nil
+        }
+        let ownSubkey = try XCTUnwrap(own.info.encryptionFingerprint)
+
+        // The own key is taken although the recipient's key comes first in the list.
+        XCTAssertEqual(try mine(OwnKeys(ownKey: own.id)), own.id)
+        XCTAssertEqual(try mine(OwnKeys(device: [own.id])), own.id)
+        XCTAssertEqual(try mine(OwnKeys(card: [ownSubkey])), own.id)
+
+        // Nothing is known as mine: every key the message is to is offered, none is chosen.
+        guard case .unconfirmed(let offered) = try candidates(OwnKeys()) else {
+            return XCTFail("a key was used without asking")
+        }
+        XCTAssertEqual(offered.map(\.key.id), [recipient.id, own.id])
+
+        // A card key counts by the fingerprint of the key itself, not of the certificate.
+        XCTAssertNil(try mine(OwnKeys(card: [own.id.lowercased()])))
+        if own.id != ownSubkey { XCTAssertNil(try mine(OwnKeys(card: [own.id]))) }
+
+        // A message to nobody stored is still an error.
+        let other = try Fixture.key("nistp384")
+        let foreign = try encryptData(
+            data: Data("hei".utf8), fileName: "", recipientCerts: [other.info.armored],
+            armored: true)
+        XCTAssertThrowsError(
+            try Messages.candidates(data: foreign, keys: stored, own: OwnKeys(ownKey: own.id))
+        ) { XCTAssertEqual($0 as? MessageError, .noMatchingKey) }
+    }
+
+    func testCardKeysAreRememberedAndForgotten() throws {
+        let name = "card-keys-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let prefs = Preferences(defaults: defaults)
+
+        prefs.noteCardKey(nil)
+        prefs.noteCardKey("")
+        XCTAssertEqual(prefs.cardKeyFingerprints, [])
+        prefs.noteCardKey("AA")
+        prefs.noteCardKey("BB")
+        prefs.noteCardKey("AA")
+        XCTAssertEqual(Preferences(defaults: defaults).cardKeyFingerprints, ["AA", "BB"])
+        // Deleting a certificate forgets the card keys in it.
+        prefs.forgetCardKeys(in: ["CC", "AA"])
+        XCTAssertEqual(Preferences(defaults: defaults).cardKeyFingerprints, ["BB"])
+        XCTAssertTrue(Preferences.allKeys.contains("cardKeyFingerprints"))
+    }
+
     func testBinaryFileRoundTripKeepsName() throws {
         let key = try Fixture.key("rsa2048")
         let data = Data((0..<1000).map { UInt8($0 % 251) })

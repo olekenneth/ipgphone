@@ -120,6 +120,12 @@ How the safety rules below apply on the Mac:
 - **Links:** `ipgphone://encrypt?to=` cannot change who a message is encrypted to without asking.
   It selects the recipient only when nothing is written and nobody is selected; otherwise the
   user is asked, and nobody is ever removed.
+- **Decryption uses only keys known as the user's:** a key in the Secure Enclave, the key chosen
+  as the user's own, or a key seen on the user's YubiKey (read under Keys, or used for a
+  decryption that succeeded). The app stores public keys only, so without this a message to a
+  recipient and to the user could ask for the PIN of the recipient's key. When a message is
+  encrypted only to stored keys that are not known as the user's, the user chooses the key
+  first, and it is remembered once the YubiKey has decrypted with it.
 - **Reply with quote** puts the decrypted text in the draft, where it can be read and edited
   before it is encrypted. It is offered for text only, and only as a separate button. The reply
   goes to the signer when the signature is valid; otherwise it starts with no recipients, so the

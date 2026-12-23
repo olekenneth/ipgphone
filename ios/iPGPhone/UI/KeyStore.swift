@@ -6,7 +6,10 @@ final class KeyStore: ObservableObject {
     @Published private(set) var keys: [StoredKey] = []
     /// The card read most recently. Kept in memory only.
     @Published var card: CardSnapshot? {
-        didSet { rememberOwnKey() }
+        didSet {
+            rememberOwnKey()
+            prefs.noteCardKey(card?.info.decryptionFingerprint)
+        }
     }
     /// The fingerprint of the user's own key (see `Preferences.ownKeyFingerprint`).
     @Published private(set) var ownKeyFingerprint: String?
@@ -47,6 +50,18 @@ final class KeyStore: ObservableObject {
         let cardKey = card.flatMap { key(for: $0.info)?.id }
         return DeviceKeys.preferred(
             keys, records: deviceRecords, mine: [ownKeyFingerprint, cardKey].compactMap { $0 })
+    }
+
+    /// The keys that count as the user's own when a message is decrypted.
+    var ownKeys: OwnKeys {
+        OwnKeys(
+            device: Set(deviceRecords.map(\.fingerprint)), ownKey: ownKeyFingerprint,
+            card: prefs.cardKeyFingerprints)
+    }
+
+    /// Remembers a key the card has just decrypted with as the user's own.
+    func noteCardKey(_ fingerprint: String) {
+        prefs.noteCardKey(fingerprint)
     }
 
     /// Creates a new key in the Secure Enclave and stores the public key. Becomes the own key
@@ -107,6 +122,7 @@ final class KeyStore: ObservableObject {
             }
         }
         try? storage?.delete(fingerprint: key.id)
+        prefs.forgetCardKeys(in: [key.info.fingerprint] + key.info.subkeyFingerprints)
         if ownKeyFingerprint == key.id { setOwnKey(nil) }
         reload()
     }
