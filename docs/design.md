@@ -120,6 +120,10 @@ How the safety rules below apply on the Mac:
 - **Links:** `ipgphone://encrypt?to=` cannot change who a message is encrypted to without asking.
   It selects the recipient only when nothing is written and nobody is selected; otherwise the
   user is asked, and nobody is ever removed.
+- **Reply with quote** puts the decrypted text in the draft, where it can be read and edited
+  before it is encrypted. It is offered for text only, and only as a separate button. The reply
+  goes to the signer when the signature is valid; otherwise it starts with no recipients, so the
+  quote cannot go to a selection remembered from another message.
 - **Share extension:** CoreNFC does not work in extensions, so the extension only encrypts. No
   recipients are selected in advance.
 - **NFC and USB-C entitlements:** OpenPGP AID `D27600012401` in the ISO 7816 select identifiers,

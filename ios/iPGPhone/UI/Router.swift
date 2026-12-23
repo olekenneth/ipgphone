@@ -10,6 +10,8 @@ struct ReplyRequest: Equatable {
     let recipient: String?
     /// Replies start with empty text. From a URL, the text already there is kept.
     var clearText = true
+    /// What a reply starts with: empty, or the decrypted text as a quote.
+    var text = ""
 }
 
 extension UTType {
@@ -42,10 +44,10 @@ final class Router: ObservableObject {
     /// Set when the user taps "Reply". The Encrypt tab picks it up and clears it.
     @Published var reply: ReplyRequest?
 
-    /// Switches to Encrypt with empty text. With `signer` it is selected as recipient,
-    /// otherwise the recipient list opens.
-    func reply(to signer: String?) {
-        reply = ReplyRequest(recipient: signer)
+    /// Switches to Encrypt with empty text, or with `quote` ("Reply with quote"). With `signer`
+    /// it is selected as recipient, otherwise the recipient list opens.
+    func reply(to signer: String?, quote: String = "") {
+        reply = ReplyRequest(recipient: signer, text: quote)
         tab = .encrypt
     }
 

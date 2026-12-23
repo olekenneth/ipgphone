@@ -289,6 +289,31 @@ final class AppURLTests: XCTestCase {
             RecipientRequest.decide(recipient: "A", selected: [], hasDraft: false), .select)
     }
 
+    func testQuotesTheTextForAReply() {
+        XCTAssertEqual(
+            ReplyQuote.quote("Hei!\n\nHvordan går det?"), "> Hei!\n>\n> Hvordan går det?")
+        // Line endings from email, and empty lines around the text.
+        XCTAssertEqual(ReplyQuote.quote("\r\n one\r\n  \r\ntwo\r\n\r\n"), ">  one\n>\n> two")
+        // A quote in the text gets one more level.
+        XCTAssertEqual(ReplyQuote.quote("yes\n> no\n>> maybe"), "> yes\n>> no\n>>> maybe")
+        XCTAssertEqual(ReplyQuote.draft(quoting: "a"), "\n\n> a")
+        XCTAssertNil(ReplyQuote.quote(" \n\n"))
+        XCTAssertNil(ReplyQuote.draft(quoting: ""))
+        XCTAssertFalse(ReplyQuote.canQuote(String(repeating: "a", count: ReplyQuote.maxBytes + 1)))
+        XCTAssertTrue(ReplyQuote.canQuote(String(repeating: "a", count: ReplyQuote.maxBytes)))
+    }
+
+    func testAQuoteNeverGoesToARememberedSelection() {
+        // A valid signer is the only recipient, with or without a quote.
+        for quoting in [false, true] {
+            XCTAssertEqual(
+                ReplyQuote.recipients(signer: "A", quoting: quoting, selected: ["B"]), ["A"])
+        }
+        // No known signer: the quote starts with nobody, a plain reply keeps the selection.
+        XCTAssertEqual(ReplyQuote.recipients(signer: nil, quoting: true, selected: ["B"]), [])
+        XCTAssertEqual(ReplyQuote.recipients(signer: nil, quoting: false, selected: ["B"]), ["B"])
+    }
+
     func testParsesActions() {
         let fpr = String(repeating: "AB", count: 20)
         XCTAssertEqual(AppURL.parse(URL(string: "ipgphone://decrypt")!), .decrypt)

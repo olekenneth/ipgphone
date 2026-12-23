@@ -549,7 +549,7 @@ struct EncryptView: View {
         error = nil
     }
 
-    /// Receives "Reply" from Decrypt (empty text, the signer as recipient when known) and
+    /// Receives "Reply" from Decrypt (empty text or a quote, the signer as recipient when known) and
     /// `ipgphone://encrypt?to=` (recipient selected, text kept).
     private func takeReply() {
         guard let reply = router.reply else { return }
@@ -570,14 +570,19 @@ struct EncryptView: View {
             }
         }
         if reply.clearText {
-            text = ""
+            text = reply.text
             attachment = nil
         }
         clearOutput()
         error = nil
-        if let recipient = reply.recipient, let key = store.key(fingerprint: recipient) {
-            recipients = [key.id]
-            editing = true
+        let quoting = reply.clearText && !reply.text.isEmpty
+        let signer = reply.recipient.flatMap { store.key(fingerprint: $0)?.id }
+        // A quote is plaintext: it never goes to a selection remembered from another message.
+        recipients = ReplyQuote.recipients(
+            signer: signer, quoting: quoting, selected: recipients)
+        if signer != nil {
+            // With a quote the cursor would land below it, so the user places it instead.
+            editing = !quoting
         } else {
             picking = true
         }

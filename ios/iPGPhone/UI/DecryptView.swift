@@ -221,6 +221,15 @@ struct DecryptView: View {
             } label: {
                 Label("Reply", systemImage: "arrowshape.turn.up.left")
             }
+            // Only for text shown as text: the quote is plaintext the user has read.
+            if shownIsText, let text = shown?.text, ReplyQuote.canQuote(text) {
+                Button {
+                    router.reply(
+                        to: summary.replyRecipient, quote: ReplyQuote.draft(quoting: text) ?? "")
+                } label: {
+                    Label("Reply with quote", systemImage: "text.quote")
+                }
+            }
         } header: {
             if mail != nil { Text("Email") } else { sectionTitle }
         } footer: {
