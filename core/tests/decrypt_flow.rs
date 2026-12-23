@@ -18,17 +18,17 @@ use pgp::{
     },
     types::{CompressionAlgorithm, KeyDetails, Mpi, Password, PlainSecretParams},
 };
-use pgphone_core::*;
+use ipgphone_core::*;
 
 /// The tests below were written for text in and plaintext out; the API now takes bytes and
 /// returns `DecryptedMessage`.
 fn inspect_message(message: String, cert: String) -> Result<DecryptionRequest, CoreError> {
-    pgphone_core::inspect_message(message.into_bytes(), cert)
+    ipgphone_core::inspect_message(message.into_bytes(), cert)
 }
 
 #[allow(dead_code)]
 fn finish_decrypt(message: String, cert: String, card: Vec<u8>) -> Result<Vec<u8>, CoreError> {
-    pgphone_core::finish_decrypt(message.into_bytes(), cert, card, vec![]).map(|m| m.plaintext)
+    ipgphone_core::finish_decrypt(message.into_bytes(), cert, card, vec![]).map(|m| m.plaintext)
 }
 use rand::rng;
 

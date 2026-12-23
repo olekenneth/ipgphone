@@ -12,7 +12,7 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1] / "ios/PGPhone"
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "ios/iPGPhone"
 STRING = r'"((?:[^"\\]|\\.)*)"'
 CALL = re.compile(
     r"(?<![\w\"])(?:Text|Label|Button|Section|LabeledContent|TextField|SecureField|navigationTitle"
@@ -32,9 +32,9 @@ IGNORE = re.compile(r"^[a-z0-9.]+$")
 def keys_in_code():
     found = set()
     paths = glob.glob(str(ROOT / "**/*.swift"), recursive=True)
-    paths += glob.glob(str(ROOT.parent / "PGPhoneShare/**/*.swift"), recursive=True)
+    paths += glob.glob(str(ROOT.parent / "iPGPhoneShare/**/*.swift"), recursive=True)
     # The Mac app uses the same Localizable.strings as the iPhone app.
-    paths += glob.glob(str(ROOT.parent / "PGPhoneMac/**/*.swift"), recursive=True)
+    paths += glob.glob(str(ROOT.parent / "iPGPhoneMac/**/*.swift"), recursive=True)
     for path in paths:
         source = pathlib.Path(path).read_text(encoding="utf-8")
         raw = [m.group(1) for m in CALL.finditer(source)]

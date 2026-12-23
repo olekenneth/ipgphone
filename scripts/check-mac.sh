@@ -6,6 +6,6 @@ cd "$(dirname "$0")/.."
 
 for target in aarch64-apple-darwin x86_64-apple-darwin; do
   rustup target add "$target" >/dev/null
-  cargo rustc -p pgphone-core --lib --release --target "$target" --crate-type staticlib
-  ls -l "target/$target/release/libpgphone_core.a"
+  cargo rustc -p ipgphone-core --lib --release --target "$target" --crate-type staticlib
+  ls -l "target/$target/release/libipgphone_core.a"
 done

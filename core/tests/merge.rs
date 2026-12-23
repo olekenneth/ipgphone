@@ -4,7 +4,7 @@ use pgp::{
     composed::{ArmorOptions, Deserializable, SignedPublicKey},
     types::KeyDetails,
 };
-use pgphone_core::*;
+use ipgphone_core::*;
 
 fn fixture(name: &str, file: &str) -> String {
     let path = format!(

@@ -7,9 +7,9 @@ cd "$(dirname "$0")/.."
 lang="${1:?language missing}"
 out="${2:?output directory missing}"
 
-cargo build -p pgphone-core
+cargo build -p ipgphone-core
 case "$(uname -s)" in
-  Darwin) lib=target/debug/libpgphone_core.dylib ;;
-  *) lib=target/debug/libpgphone_core.so ;;
+  Darwin) lib=target/debug/libipgphone_core.dylib ;;
+  *) lib=target/debug/libipgphone_core.so ;;
 esac
 cargo run -q -p uniffi-bindgen -- generate --library "$lib" --language "$lang" --out-dir "$out"

@@ -23,7 +23,7 @@
 # into the repository.
 #
 # The support and privacy URLs are not in the repository. They are read from $SUPPORT_URL and
-# $PRIVACY_URL, or from ~/.config/pgphone/appstore.env (SUPPORT_URL=…, PRIVACY_URL=…), and
+# $PRIVACY_URL, or from ~/.config/ipgphone/appstore.env (SUPPORT_URL=…, PRIVACY_URL=…), and
 # written for every language into a temporary copy of appstore/metadata. The contact for the
 # review is personal data and is also kept out of the repository: REVIEW_FIRST_NAME,
 # REVIEW_LAST_NAME, REVIEW_EMAIL and REVIEW_PHONE (+country code) in the same file.
@@ -49,7 +49,7 @@ done
 
 bundle_id="no.pgphone.PGPhone"
 version="$(sed -n "s/^ *MARKETING_VERSION: '\(.*\)'/\1/p" ios/project.yml | head -1)"
-config="${APPSTORE_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/pgphone/appstore.env}"
+config="${APPSTORE_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/ipgphone/appstore.env}"
 # shellcheck disable=SC1090
 [ ! -r "$config" ] || . "$config"
 metadata="$(mktemp -d)"

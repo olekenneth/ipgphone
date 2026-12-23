@@ -1,4 +1,4 @@
-name: PGPhone
+name: iPGPhone
 options:
   developmentLanguage: en
 packages:
@@ -6,18 +6,18 @@ packages:
     url: https://github.com/Yubico/yubikit-swift.git
     exactVersion: 1.5.0
 targets:
-  PGPhone:
+  iPGPhone:
     type: application
     platform: iOS
     deploymentTarget: '16.0'
     sources:
-      - PGPhone
-      - Generated/pgphone_core.swift
+      - iPGPhone
+      - Generated/ipgphone_core.swift
     dependencies:
-      - framework: PGPhoneCoreFFI.xcframework
+      - framework: iPGPhoneCoreFFI.xcframework
         embed: false
       - package: YubiKit
-      - target: PGPhoneShare
+      - target: iPGPhoneShare
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhone
@@ -28,7 +28,7 @@ targets:
         CURRENT_PROJECT_VERSION: '1'
         SUPPORTS_MACCATALYST: NO
     info:
-      path: PGPhone/Info.plist
+      path: iPGPhone/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -81,7 +81,7 @@ targets:
         com.apple.developer.nfc.readersession.iso7816.select-identifiers:
           - D27600012401
     entitlements:
-      path: PGPhone/PGPhone.entitlements
+      path: iPGPhone/iPGPhone.entitlements
       properties:
         com.apple.developer.nfc.readersession.formats: [TAG]
         # USB-C: gives access to the YubiKey as a smart card (CryptoTokenKit).
@@ -91,17 +91,17 @@ targets:
   # Share extension: encrypts shared text to stored keys. Links the Rust core and Logic/, not
   # YubiKit (CoreNFC does not work in extensions). Translations are read from the app's bundle
   # (see `localized` in Logic/ErrorMessages.swift), so the strings files live only in the app.
-  PGPhoneShare:
+  iPGPhoneShare:
     type: app-extension
     platform: iOS
     deploymentTarget: '16.0'
     sources:
-      - PGPhoneShare
-      - path: PGPhone/Logic
-        group: PGPhoneShare/Shared
-      - Generated/pgphone_core.swift
+      - iPGPhoneShare
+      - path: iPGPhone/Logic
+        group: iPGPhoneShare/Shared
+      - Generated/ipgphone_core.swift
     dependencies:
-      - framework: PGPhoneCoreFFI.xcframework
+      - framework: iPGPhoneCoreFFI.xcframework
         embed: false
     settings:
       base:
@@ -113,7 +113,7 @@ targets:
         CURRENT_PROJECT_VERSION: '1'
         SUPPORTS_MACCATALYST: NO
     info:
-      path: PGPhoneShare/Info.plist
+      path: iPGPhoneShare/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
         CFBundleDisplayName: iPGPhone
@@ -126,23 +126,23 @@ targets:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsText: true
     entitlements:
-      path: PGPhoneShare/PGPhoneShare.entitlements
+      path: iPGPhoneShare/iPGPhoneShare.entitlements
       properties:
         com.apple.security.application-groups: [group.no.pgphone.PGPhone]
   # The Mac app, for the Mac App Store. It has the same bundle ID as the iPhone app, so a
   # purchase covers both. It shares Logic/ and the SwiftUI views with the iPhone app. The files
-  # excluded below are UIKit or iPhone only, and PGPhoneMac/ has the Mac's own counterparts
+  # excluded below are UIKit or iPhone only, and iPGPhoneMac/ has the Mac's own counterparts
   # (app entry, YubiKey over USB, clipboard, file panels). There is no NFC, no share extension
   # and no App Group on the Mac, and no Shortcuts yet.
-  PGPhoneMac:
+  iPGPhoneMac:
     type: application
     platform: macOS
     deploymentTarget: '13.0'
     sources:
-      - path: PGPhone
+      - path: iPGPhone
         excludes:
           - Info.plist
-          - PGPhone.entitlements
+          - iPGPhone.entitlements
           - Assets.xcassets
           # Only usage descriptions for iPhone hardware (NFC, camera, Face ID).
           - "*.lproj/InfoPlist.strings"
@@ -152,13 +152,13 @@ targets:
           - UI/Clipboard.swift
           - UI/ContentViews+iOS.swift
           - UI/MailComposer.swift
-          - UI/PGPhoneApp.swift
+          - UI/IPGPhoneApp.swift
           - UI/QRCode.swift
           - UI/ScreenshotDemo.swift
-      - PGPhoneMac
-      - Generated/pgphone_core.swift
+      - iPGPhoneMac
+      - Generated/ipgphone_core.swift
     dependencies:
-      - framework: PGPhoneCoreFFI.xcframework
+      - framework: iPGPhoneCoreFFI.xcframework
         embed: false
       - package: YubiKit
     settings:
@@ -166,14 +166,14 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhone
         # The name of the app in Finder. The module keeps the name the shared code is written for.
         PRODUCT_NAME: iPGPhone
-        PRODUCT_MODULE_NAME: PGPhone
+        PRODUCT_MODULE_NAME: iPGPhone
         DEVELOPMENT_TEAM: XQ85U6R33U
         SWIFT_VERSION: '5.0'
         MARKETING_VERSION: '1.0'
         CURRENT_PROJECT_VERSION: '1'
         ENABLE_HARDENED_RUNTIME: YES
     info:
-      path: PGPhoneMac/Info.plist
+      path: iPGPhoneMac/Info.plist
       properties:
         CFBundleDevelopmentRegion: en
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -208,7 +208,7 @@ targets:
               public.filename-extension: [gpg, pgp]
               public.mime-type: [application/pgp-encrypted]
     entitlements:
-      path: PGPhoneMac/PGPhoneMac.entitlements
+      path: iPGPhoneMac/iPGPhoneMac.entitlements
       properties:
         # Required for the Mac App Store. Everything below is what the sandbox lets through.
         com.apple.security.app-sandbox: true
@@ -220,13 +220,13 @@ targets:
         com.apple.security.files.user-selected.read-write: true
         # The data protection keychain, where the Secure Enclave keys and their records live.
         keychain-access-groups: [$(AppIdentifierPrefix)no.pgphone.PGPhone]
-  PGPhoneTests:
+  iPGPhoneTests:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: '17.0'
-    sources: [PGPhoneTests]
+    sources: [iPGPhoneTests]
     dependencies:
-      - target: PGPhone
+      - target: iPGPhone
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -234,33 +234,33 @@ targets:
         SWIFT_INCLUDE_PATHS: $(BUILT_PRODUCTS_DIR)/include
   # App Store screenshots (scripts/screenshots.sh). A separate scheme, so regular test runs do
   # not wait for the UI tests.
-  PGPhoneUITests:
+  iPGPhoneUITests:
     type: bundle.ui-testing
     platform: iOS
     deploymentTarget: '17.0'
-    sources: [PGPhoneUITests]
+    sources: [iPGPhoneUITests]
     dependencies:
-      - target: PGPhone
+      - target: iPGPhone
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: no.pgphone.PGPhoneUITests
-        TEST_TARGET_NAME: PGPhone
+        TEST_TARGET_NAME: iPGPhone
 schemes:
   Screenshots:
     build:
       targets:
-        PGPhone: all
+        iPGPhone: all
     test:
       config: Debug
-      targets: [PGPhoneUITests]
-  PGPhone:
+      targets: [iPGPhoneUITests]
+  iPGPhone:
     build:
       targets:
-        PGPhone: all
+        iPGPhone: all
     test:
-      targets: [PGPhoneTests]
-  PGPhoneMac:
+      targets: [iPGPhoneTests]
+  iPGPhoneMac:
     build:
       targets:
-        PGPhoneMac: all
+        iPGPhoneMac: all

@@ -56,7 +56,7 @@ creating one.
 
 ## The Mac app
 
-The Mac app (`PGPhoneMac` in `ios/project.yml`, macOS 13+) is a native macOS target, not Mac
+The Mac app (`iPGPhoneMac` in `ios/project.yml`, macOS 13+) is a native macOS target, not Mac
 Catalyst: YubiKit's NFC code is compiled wherever `os(iOS)` holds, which includes Catalyst, while
 its macOS side is the plain smart card path the Mac needs. It has the same bundle ID as the
 iPhone app, so the App Store treats the two as one app with one purchase.
@@ -67,7 +67,7 @@ iPhone app, so the App Store treats the two as one app with one purchase.
   - `UI/Platform.swift` has helpers for the modifiers that exist on iOS only;
   - `Logic/DeviceText.swift` has the texts that name the device or how the user confirms;
   - UIKit code is in files only the iPhone target compiles (listed as `excludes` for the Mac in
-    `ios/project.yml`), and `ios/PGPhoneMac/` has the Mac's counterparts with the same names:
+    `ios/project.yml`), and `ios/iPGPhoneMac/` has the Mac's counterparts with the same names:
     `CardConnection`, `Clipboard`, `PrivacyShield`, `HTMLView`.
 - **YubiKey over USB only.** `CardConnection` uses `USBSmartCardConnection` (CryptoTokenKit). The
   Mac has no NFC reader.
@@ -167,4 +167,4 @@ Signing and verification (GnuPG accepts what the core produces, and the other wa
 - The Mac app is the macOS platform of the same app in App Store Connect. Its texts are in
   `appstore/metadata-mac/` and replace the iPhone texts of the same name; its screenshots are
   taken by hand on a Mac into `appstore/screenshots-mac/`. Upload with
-  `scripts/appstore-push.sh --mac`. The binary comes from an archive of the `PGPhoneMac` scheme.
+  `scripts/appstore-push.sh --mac`. The binary comes from an archive of the `iPGPhoneMac` scheme.

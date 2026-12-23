@@ -40,7 +40,7 @@ jobs:
           names = [d["udid"] for r in sorted(runtimes) if "iOS" in r for d in runtimes[r] if d["name"].startswith("iPhone")]
           print(names[-1])')"
           xcodebuild test \
-            -project ios/PGPhone.xcodeproj -scheme PGPhone \
+            -project ios/iPGPhone.xcodeproj -scheme iPGPhone \
             -destination "platform=iOS Simulator,id=$device" \
             -skipPackagePluginValidation \
             | tee build.log | grep -E "error|warning: unre|Test (Case|Suite)|BUILD|TEST|Executed" || true
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project ios/PGPhone.xcodeproj -scheme PGPhone \
+            -project ios/iPGPhone.xcodeproj -scheme iPGPhone \
             -destination "generic/platform=iOS" \
             CODE_SIGNING_ALLOWED=NO \
             | tee device.log | grep -E "error|BUILD" || true
@@ -60,7 +60,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project ios/PGPhone.xcodeproj -scheme PGPhoneMac \
+            -project ios/iPGPhone.xcodeproj -scheme iPGPhoneMac \
             -destination "generic/platform=macOS" \
             -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO \

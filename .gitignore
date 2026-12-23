@@ -12,7 +12,7 @@ Desktop.ini
 /target/
 
 # Generated bindings and iOS artifacts
-/ios/PGPhoneCoreFFI.xcframework/
+/ios/iPGPhoneCoreFFI.xcframework/
 /ios/Generated/
 xcuserdata/
 *.xcuserstate

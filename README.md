@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="ios/PGPhone/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="iPGPhone icon">
+<img src="ios/iPGPhone/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="iPGPhone icon">
 
 # iPGPhone
 
@@ -47,13 +47,13 @@ card. See [docs/design.md](docs/design.md) for details.
 
 | Path | Contents |
 |---|---|
-| `core/` | `pgphone-core`: OpenPGP messages (rPGP) and the OpenPGP card protocol, exported with UniFFI |
-| `ios/PGPhone/Logic/` | Card session, key store and messages, testable without Xcode |
-| `ios/PGPhone/UI/` | SwiftUI, YubiKit (NFC and USB-C) and the Secure Enclave |
-| `ios/PGPhone/Intents/` | Shortcuts (App Intents) |
-| `ios/PGPhoneShare/` | Share extension that encrypts shared text |
-| `ios/PGPhoneMac/` | The Mac app: the parts that differ from the iPhone (app entry, USB, clipboard, file panels) |
-| `ios/PGPhoneTests/` | Swift tests against a simulated card |
+| `core/` | `ipgphone-core`: OpenPGP messages (rPGP) and the OpenPGP card protocol, exported with UniFFI |
+| `ios/iPGPhone/Logic/` | Card session, key store and messages, testable without Xcode |
+| `ios/iPGPhone/UI/` | SwiftUI, YubiKit (NFC and USB-C) and the Secure Enclave |
+| `ios/iPGPhone/Intents/` | Shortcuts (App Intents) |
+| `ios/iPGPhoneShare/` | Share extension that encrypts shared text |
+| `ios/iPGPhoneMac/` | The Mac app: the parts that differ from the iPhone (app entry, USB, clipboard, file panels) |
+| `ios/iPGPhoneTests/` | Swift tests against a simulated card |
 | `scripts/` | Build, bindings, fixtures, screenshots and App Store upload |
 
 ## Build
@@ -70,12 +70,12 @@ scripts/check-localization.py       # every string is translated
 On a Mac with Xcode:
 
 ```bash
-scripts/build-xcframework.sh        # builds ios/PGPhoneCoreFFI.xcframework and the Swift bindings
-open ios/PGPhone.xcodeproj
+scripts/build-xcframework.sh        # builds ios/iPGPhoneCoreFFI.xcframework and the Swift bindings
+open ios/iPGPhone.xcodeproj
 ```
 
 Run the build script after cloning and after changes to the Rust core. The app supports iOS 16+
-and macOS 13+: the `PGPhone` scheme builds the iPhone app and the `PGPhoneMac` scheme the Mac app.
+and macOS 13+: the `iPGPhone` scheme builds the iPhone app and the `iPGPhoneMac` scheme the Mac app.
 NFC needs a physical iPhone and an app ID with NFC Tag Reading. The Xcode project is generated
 from `ios/project.yml` with XcodeGen (`scripts/xcodegen-linux.sh` on Linux). Xcode Cloud builds
 the core with `ios/ci_scripts/ci_post_clone.sh`.
