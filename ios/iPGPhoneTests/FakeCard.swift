@@ -139,11 +139,20 @@ final class FakeCard {
     var session: CardSession { CardSession(send: { [self] in send($0) }) }
 }
 
+/// Only names the test bundle.
+private final class FixtureBundle {}
+
 /// The fixtures created by `scripts/make-fixtures.sh`.
 enum Fixture {
     static let root: URL = {
         if let path = ProcessInfo.processInfo.environment["IPGPHONE_FIXTURES"] {
             return URL(fileURLWithPath: path)
+        }
+        // Xcode copies the fixtures into the test bundle (ios/project.yml), because Xcode Cloud
+        // runs the tests on a machine that does not have the repository.
+        if let bundled = Bundle(for: FixtureBundle.self).resourceURL?.appendingPathComponent("gnupg"),
+           FileManager.default.fileExists(atPath: bundled.path) {
+            return bundled
         }
         // ios/iPGPhoneTests/FakeCard.swift -> core/tests/fixtures/gnupg
         return URL(fileURLWithPath: #filePath)

@@ -90,6 +90,7 @@
 		B1D9B6A24A0B5F7909FD28D1 /* CardSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 821EA22B46A1717426EFA41B /* CardSession.swift */; };
 		B2771C143F79E6C58F5CC3AB /* DeviceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B4CEAFE5594ADFE3605506 /* DeviceText.swift */; };
 		B285D62F844E463BC174B223 /* QRCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0FAD7023FF627BEE9023E1 /* QRCode.swift */; };
+		B6AC810997545769D6D39EAE /* gnupg in Resources */ = {isa = PBXBuildFile; fileRef = B529F7194F1F023D45BC9204 /* gnupg */; };
 		BD9879B963A6F791138CBF4C /* DeviceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B4CEAFE5594ADFE3605506 /* DeviceText.swift */; };
 		BF2F30C54C6DB71A842CF42C /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 402C1F034ECC8C9DBAB078C5 /* Platform.swift */; };
 		BF9DCED4FCA6772B4E2BFC1F /* PinSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8477A8EAC63B61BB385AA0E7 /* PinSheet.swift */; };
@@ -231,6 +232,7 @@
 		AFDD64F272BC833EC38B7178 /* CommonViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommonViews.swift; sourceTree = "<group>"; };
 		B0159ABFE3295C8846554892 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B2725D97EBF048F12ED30F00 /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		B529F7194F1F023D45BC9204 /* gnupg */ = {isa = PBXFileReference; lastKnownFileType = folder; name = gnupg; path = ../core/tests/fixtures/gnupg; sourceTree = SOURCE_ROOT; };
 		C0EB3208C85299A462AC1BE6 /* KeysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeysView.swift; sourceTree = "<group>"; };
 		CB0FAD7023FF627BEE9023E1 /* QRCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRCode.swift; sourceTree = "<group>"; };
 		CBBECF23B8AA4521E50E4D08 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -297,6 +299,7 @@
 		3167CEED15C5EEC1C680D9F1 = {
 			isa = PBXGroup;
 			children = (
+				B529F7194F1F023D45BC9204 /* gnupg */,
 				BA86131A2553FABDE357686D /* Generated */,
 				6E4EEB742CB1371B5AD7E9DD /* iPGPhone */,
 				E29AFEAAF641480E45B0F22D /* iPGPhoneMac */,
@@ -467,6 +470,7 @@
 			buildConfigurationList = F4274F43F6755068403FEB10 /* Build configuration list for PBXNativeTarget "iPGPhoneTests" */;
 			buildPhases = (
 				EA9ED0F25CB48FCE6C93B1D1 /* Sources */,
+				8D073C51F4556168CB6EADA5 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -634,6 +638,14 @@
 				C82F31295EA4429E85130219 /* Assets.xcassets in Resources */,
 				900CAEF67928D8CB32D6BAF5 /* InfoPlist.strings in Resources */,
 				9C4866F96EC31B76FBD61F8D /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8D073C51F4556168CB6EADA5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6AC810997545769D6D39EAE /* gnupg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

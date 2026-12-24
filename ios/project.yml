@@ -224,7 +224,12 @@ targets:
     type: bundle.unit-test
     platform: iOS
     deploymentTarget: '17.0'
-    sources: [iPGPhoneTests]
+    sources:
+      - iPGPhoneTests
+      # The throwaway test keys and messages, as the folder `gnupg` in the test bundle only.
+      - path: ../core/tests/fixtures/gnupg
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: iPGPhone
     settings:
