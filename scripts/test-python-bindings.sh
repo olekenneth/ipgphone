@@ -7,5 +7,5 @@ out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
 scripts/gen-bindings.sh python "$out"
-cp target/debug/libpgphone_core.so "$out/" 2>/dev/null || cp target/debug/libpgphone_core.dylib "$out/"
+cp target/debug/libipgphone_core.so "$out/" 2>/dev/null || cp target/debug/libipgphone_core.dylib "$out/"
 python3 tests/python/test_bindings.py "$out"

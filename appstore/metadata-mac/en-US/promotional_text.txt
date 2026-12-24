@@ -1,0 +1,1 @@
+Decrypt and sign OpenPGP messages with the YubiKey in your Mac. No account, no tracking.

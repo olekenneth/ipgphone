@@ -2,7 +2,7 @@
 # scripts/appstore-push.sh fetches the last successful run with `gh run download`.
 #
 # Started manually (`gh workflow run screenshots.yml`) or on push to a `screenshots/…` branch:
-# macOS minutes count ten times against the quota in a private repository.
+# the screenshots only change when the UI does.
 name: Screenshots
 
 on:

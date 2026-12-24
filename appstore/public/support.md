@@ -14,6 +14,11 @@ encrypts to saved public keys.
 No YubiKey? Create a key in the phone's Secure Enclave under **Keys → Add → Create key**. It
 cannot be moved or backed up.
 
+**On the Mac** the app works the same way, with the YubiKey plugged into a USB port. The Mac has
+no NFC, so there is nothing to hold the key against. Keys created on the Mac stay in the Mac's
+Secure Enclave and are confirmed with Touch ID or your password. Keys and settings are not synced
+between the iPhone and the Mac: import your public keys on both.
+
 **Common problems**
 - *Wrong PIN*: the app shows how many attempts are left. After three wrong attempts the PIN is
   blocked and must be unlocked with the PUK/admin PIN, for example with `ykman openpgp` on a
@@ -22,7 +27,8 @@ cannot be moved or backed up.
   vibration.
 - *Touch required*: the key requires touch; tap the contact while holding it to the phone
   or while it is plugged in.
-
+- *The Mac does not find the YubiKey*: unplug it and plug it in again, and close other apps that
+  use the key as a smart card (GnuPG's `scdaemon`, for example with `gpgconf --kill scdaemon`).
 - *Third-party keyboards are missing*: they are turned off in the app, because they can see what
   you type.
 

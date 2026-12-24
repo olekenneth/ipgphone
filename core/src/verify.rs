@@ -161,6 +161,11 @@ fn issuer_of(sig: &Signature) -> String {
         .unwrap_or_default()
 }
 
+/// How many signatures of one message are judged. Every signature costs public-key operations
+/// on the stored keys, so a message with thousands of signature packets could keep the app busy
+/// for minutes. The rest are ignored, which can never make a signature valid.
+const MAX_SIGNATURES: usize = 16;
+
 /// How far into the future a signature may be dated (clock skew between machines).
 const CLOCK_SKEW_SECS: u64 = 10 * 60;
 
@@ -311,7 +316,7 @@ pub(crate) fn read_message(
             let count = reader.num_signatures().map_err(|e| failed(&e))?;
             let mut statuses = Vec::new();
             let mut sigs = Vec::new();
-            for index in 0..count {
+            for index in 0..count.min(MAX_SIGNATURES) {
                 let Some(sig) = reader.signature(index).map_err(|e| failed(&e))? else {
                     continue;
                 };
@@ -370,6 +375,7 @@ pub fn verify_detached(
     let normalized = crlf(&data);
     let statuses = sigs
         .iter()
+        .take(MAX_SIGNATURES)
         .map(|detached| {
             let sig = &detached.signature;
             let content: &[u8] = if sig.typ() == Some(SignatureType::Text) {
@@ -407,6 +413,7 @@ pub fn verify_cleartext(text: String, known_certs: Vec<String>) -> Result<Verifi
     let statuses = message
         .signatures()
         .iter()
+        .take(MAX_SIGNATURES)
         .map(|sig| {
             judge(sig, &certs, |key| {
                 // rPGP tries all signatures; the match must be this signature.
@@ -421,7 +428,9 @@ pub fn verify_cleartext(text: String, known_certs: Vec<String>) -> Result<Verifi
     Ok(VerifiedText {
         text: message.signed_text(),
         signature: best(statuses),
-        signatures: serialize(message.signatures()),
+        signatures: serialize(
+            &message.signatures()[..message.signatures().len().min(MAX_SIGNATURES)],
+        ),
     })
 }
 

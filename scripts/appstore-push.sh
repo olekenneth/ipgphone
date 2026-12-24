@@ -10,6 +10,12 @@
 #   scripts/appstore-push.sh --upload        # upload metadata and screenshots (no submission)
 #   scripts/appstore-push.sh --upload --submit [--build 42]
 #                                            # additionally: submit the version for Apple review
+#   scripts/appstore-push.sh --mac [...]     # the same for the Mac app (the macOS platform of the app)
+#
+# The Mac app is the same app in App Store Connect, with its own version, description and
+# screenshots. With --mac the texts in appstore/metadata-mac replace the iPhone texts of the same
+# name, and the screenshots come from appstore/screenshots-mac. They are taken by hand on a Mac
+# (1280×800, 1440×900, 2560×1600 or 2880×1800), so --fetch does not apply.
 #
 # The API key (App Store Connect → Users and Access → Integrations, role App Manager) is read from
 # $ASC_API_KEY or ~/.config/apple/asc-api-key.json, in fastlane format
@@ -17,7 +23,7 @@
 # into the repository.
 #
 # The support and privacy URLs are not in the repository. They are read from $SUPPORT_URL and
-# $PRIVACY_URL, or from ~/.config/pgphone/appstore.env (SUPPORT_URL=…, PRIVACY_URL=…), and
+# $PRIVACY_URL, or from ~/.config/ipgphone/appstore.env (SUPPORT_URL=…, PRIVACY_URL=…), and
 # written for every language into a temporary copy of appstore/metadata. The contact for the
 # review is personal data and is also kept out of the repository: REVIEW_FIRST_NAME,
 # REVIEW_LAST_NAME, REVIEW_EMAIL and REVIEW_PHONE (+country code) in the same file.
@@ -25,28 +31,37 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
 
-fetch=0 upload=0 submit=0 build=""
+fetch=0 upload=0 submit=0 mac=0 build=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --fetch) fetch=1 ;;
         --upload) upload=1 ;;
         --submit) submit=1 ;;
+        --mac) mac=1 ;;
         --build) build="$2"; shift ;;
-        -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
     shift
 done
 [ "$submit" = 0 ] || [ "$upload" = 1 ] || { echo "--submit requires --upload" >&2; exit 2; }
+[ "$mac" = 0 ] || [ "$fetch" = 0 ] || { echo "--fetch does not apply to --mac" >&2; exit 2; }
 
 bundle_id="no.pgphone.PGPhone"
 version="$(sed -n "s/^ *MARKETING_VERSION: '\(.*\)'/\1/p" ios/project.yml | head -1)"
-config="${APPSTORE_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/pgphone/appstore.env}"
+config="${APPSTORE_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/ipgphone/appstore.env}"
 # shellcheck disable=SC1090
 [ ! -r "$config" ] || . "$config"
 metadata="$(mktemp -d)"
 trap 'rm -rf "$metadata"' EXIT
 cp -R "$root/appstore/metadata/." "$metadata/"
+platform=ios
+screenshots="$root/appstore/screenshots"
+if [ "$mac" = 1 ]; then
+    platform=osx
+    screenshots="$root/appstore/screenshots-mac"
+    cp -R "$root/appstore/metadata-mac/." "$metadata/"
+fi
 for dir in "$metadata"/*/; do
     [ "$(basename "$dir")" != review_information ] || continue
     [ -z "${SUPPORT_URL:-}" ] || printf '%s\n' "$SUPPORT_URL" > "$dir/support_url.txt"
@@ -57,12 +72,11 @@ review="$metadata/review_information"
 [ -z "${REVIEW_LAST_NAME:-}" ] || printf '%s\n' "$REVIEW_LAST_NAME" > "$review/last_name.txt"
 [ -z "${REVIEW_EMAIL:-}" ] || printf '%s\n' "$REVIEW_EMAIL" > "$review/email_address.txt"
 [ -z "${REVIEW_PHONE:-}" ] || printf '%s\n' "$REVIEW_PHONE" > "$review/phone_number.txt"
-screenshots="$root/appstore/screenshots"
 key="${ASC_API_KEY:-${XDG_CONFIG_HOME:-$HOME/.config}/apple/asc-api-key.json}"
 problems=0
 fail() { echo "  ✗ $*" >&2; problems=$((problems + 1)); }
 
-echo "App: $bundle_id, version $version"
+echo "App: $bundle_id, version $version, platform $platform"
 
 # --- Screenshots from GitHub Actions ---------------------------------------------------------
 if [ "$fetch" = 1 ]; then
@@ -113,10 +127,14 @@ done
 
 echo "Screenshots:"
 if [ -d "$screenshots" ] && [ -n "$(find "$screenshots" -name '*.png' -print -quit)" ]; then
-    python3 -I - "$screenshots" <<'EOF' || problems=$((problems + 1))
+    python3 -I - "$screenshots" "$platform" <<'EOF' || problems=$((problems + 1))
 import pathlib, struct, sys
-# Sizes App Store Connect accepts for 6.9" and 6.5" iPhones (portrait).
-ok = {(1320, 2868), (1290, 2796), (1242, 2688), (1284, 2778)}
+if sys.argv[2] == "osx":
+    # Sizes App Store Connect accepts for the Mac (16:10).
+    ok = {(1280, 800), (1440, 900), (2560, 1600), (2880, 1800)}
+else:
+    # Sizes App Store Connect accepts for 6.9" and 6.5" iPhones (portrait).
+    ok = {(1320, 2868), (1290, 2796), (1242, 2688), (1284, 2778)}
 bad = 0
 for locale in sorted(p for p in pathlib.Path(sys.argv[1]).iterdir() if p.is_dir()):
     files = sorted(locale.glob("*.png"))
@@ -130,7 +148,8 @@ for locale in sorted(p for p in pathlib.Path(sys.argv[1]).iterdir() if p.is_dir(
 sys.exit(1 if bad else 0)
 EOF
 else
-    fail "none in appstore/screenshots (run with --fetch after \"gh workflow run screenshots.yml\")"
+    if [ "$mac" = 1 ]; then fail "none in appstore/screenshots-mac (take them on a Mac, one folder per language)"
+    else fail "none in appstore/screenshots (run with --fetch after \"gh workflow run screenshots.yml\")"; fi
 fi
 
 echo "API key:"
@@ -157,7 +176,7 @@ bundle check >/dev/null 2>&1 || bundle install --quiet
 args=(
     --api_key_path "$key"
     --app_identifier "$bundle_id"
-    --platform ios
+    --platform "$platform"
     --app_version "$version"
     --metadata_path "$metadata"
     --screenshots_path "$screenshots"

@@ -18,17 +18,17 @@ use pgp::{
     },
     types::{CompressionAlgorithm, KeyDetails, Mpi, Password, PlainSecretParams},
 };
-use pgphone_core::*;
+use ipgphone_core::*;
 
 /// The tests below were written for text in and plaintext out; the API now takes bytes and
 /// returns `DecryptedMessage`.
 fn inspect_message(message: String, cert: String) -> Result<DecryptionRequest, CoreError> {
-    pgphone_core::inspect_message(message.into_bytes(), cert)
+    ipgphone_core::inspect_message(message.into_bytes(), cert)
 }
 
 #[allow(dead_code)]
 fn finish_decrypt(message: String, cert: String, card: Vec<u8>) -> Result<Vec<u8>, CoreError> {
-    pgphone_core::finish_decrypt(message.into_bytes(), cert, card, vec![]).map(|m| m.plaintext)
+    ipgphone_core::finish_decrypt(message.into_bytes(), cert, card, vec![]).map(|m| m.plaintext)
 }
 use rand::rng;
 
@@ -411,6 +411,43 @@ fn wrong_recipient_and_bad_input() {
     assert!(matches!(
         finish_decrypt(message, cert_of(&alice), vec![]),
         Err(CoreError::DecryptionFailed { .. })
+    ));
+}
+
+/// A binary message to the key with ID `key_id`: an RSA-encrypted session key of `len` bytes
+/// followed by an encrypted data packet. Only the outer structure is real.
+fn rsa_message(key_id: &[u8], len: usize) -> Vec<u8> {
+    let mut pkesk = vec![3];
+    pkesk.extend_from_slice(key_id);
+    pkesk.push(1); // RSA
+    pkesk.extend_from_slice(&((len * 8) as u16).to_be_bytes());
+    pkesk.push(0x80);
+    pkesk.extend(std::iter::repeat_n(0x42, len - 1));
+
+    let mut out = vec![0xC1]; // new format, tag 1
+    let rest = pkesk.len() - 192;
+    out.extend_from_slice(&[(rest >> 8) as u8 + 192, rest as u8]);
+    out.extend_from_slice(&pkesk);
+    out.extend_from_slice(&[0xD2, 41, 1]); // tag 18, version 1
+    out.extend_from_slice(&[0x42; 40]);
+    out
+}
+
+/// A session key longer than the RSA key cannot be for that key. It is refused before the PIN
+/// is asked for, not sent to the card.
+#[test]
+fn oversized_rsa_session_key_is_refused() {
+    let key = generate(KeyType::Rsa(2048), KeyType::Rsa(2048));
+    let id = key.to_public_key().public_subkeys[0].legacy_key_id();
+    let cert = cert_of(&key);
+
+    // Control: the same message with a session key of the key's own length is accepted.
+    let request = ipgphone_core::inspect_message(rsa_message(id.as_ref(), 256), cert.clone());
+    assert_eq!(request.unwrap().decipher_data.len(), 257);
+
+    assert!(matches!(
+        ipgphone_core::inspect_message(rsa_message(id.as_ref(), 257), cert),
+        Err(CoreError::InvalidInput { .. })
     ));
 }
 

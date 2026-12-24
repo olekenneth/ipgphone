@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 
 use p256::ecdsa::signature::hazmat::PrehashSigner;
 use p256::elliptic_curve::Generate;
-use pgphone_core::*;
+use ipgphone_core::*;
 
 struct Enclave {
     signing: p256::SecretKey,
@@ -293,7 +293,7 @@ impl Gpg {
             eprintln!("gpg not found, skipping the GnuPG check");
             return None;
         }
-        let home = std::env::temp_dir().join(format!("pgphone-gpg-{name}-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("ipgphone-gpg-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
         std::fs::create_dir_all(&home).unwrap();
         #[cfg(unix)]
@@ -412,7 +412,7 @@ fn gnupg_accepts_the_new_key() {
     );
 }
 
-/// Prints the fixture for the Swift tests (`ios/PGPhoneTests/DeviceKeyFixture.swift`): an enclave
+/// Prints the fixture for the Swift tests (`ios/iPGPhoneTests/DeviceKeyFixture.swift`): an enclave
 /// with fixed keys, the signatures it would give (ECDSA is deterministic here, RFC 6979), and a
 /// message with the shared secret. The Swift tests expect the message text "til enklaven", so it
 /// stays as is. Run by hand:

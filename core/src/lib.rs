@@ -1,4 +1,4 @@
-//! The PGPhone core: OpenPGP messages and the OpenPGP card protocol without I/O.
+//! The iPGPhone core: OpenPGP messages and the OpenPGP card protocol without I/O.
 //!
 //! Rust never sends anything to the card itself. The app (Swift) gets
 //! ready-made APDUs from here, sends them over NFC/USB-C with YubiKit, and passes the responses back.
