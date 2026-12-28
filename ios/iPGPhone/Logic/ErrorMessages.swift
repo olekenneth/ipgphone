@@ -96,6 +96,17 @@ extension SigningError: LocalizedError {
     }
 }
 
+extension OutgoingError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .tooLarge:
+            return localized("The text and the attachments are larger than the 35 MB limit together.")
+        case .tooManyAttachments:
+            return localized("You can attach up to 100 files.")
+        }
+    }
+}
+
 extension DeviceKeyError: LocalizedError {
     var errorDescription: String? {
         switch self {

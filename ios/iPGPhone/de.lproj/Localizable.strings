@@ -222,7 +222,6 @@
 "The key has been revoked." = "Der Schlüssel wurde widerrufen.";
 "The key has expired." = "Der Schlüssel ist abgelaufen.";
 "Attachment" = "Anhang";
-"The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB." = "Der Anhang wird in eine .gpg-Datei verschlüsselt. Der Text wird nicht verwendet. Die Grenze liegt bei 50 MB.";
 "%@" = "%@";
 "The address is not an iPGPhone address the app knows." = "Die Adresse ist keine iPGPhone-Adresse, die die App kennt.";
 "Decrypt message" = "Nachricht entschlüsseln";
@@ -346,3 +345,12 @@
 "decrypt the message with the key “%@”" = "die Nachricht mit dem Schlüssel „%@“ zu entschlüsseln";
 "sign with the key “%@”" = "mit dem Schlüssel „%@“ zu signieren";
 "“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "„Als Datei teilen“ sendet die Nachricht als .asc-Datei, die der Empfänger direkt in iPGPhone öffnen kann.";
+
+/* Text and attachments in one message, and the Mac's first screen */
+"Drop an encrypted message here" = "Verschlüsselte Nachricht hier ablegen";
+"Or paste the message, or open an .asc, .gpg or .pgp file." = "Oder die Nachricht einsetzen oder eine .asc-, .gpg- oder .pgp-Datei öffnen.";
+"Drop files or images here to encrypt them with the text" = "Dateien oder Bilder hier ablegen, um sie mit dem Text zu verschlüsseln";
+"Everything is encrypted together in one .gpg file, up to 35 MB." = "Alles wird zusammen in eine .gpg-Datei verschlüsselt, bis zu 35 MB.";
+"The text and the attachments are larger than the 35 MB limit together." = "Der Text und die Anhänge sind zusammen größer als die Grenze von 35 MB.";
+"You can attach up to 100 files." = "Du kannst bis zu 100 Dateien anhängen.";
+"The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app." = "Der Empfänger erhält eine Datei mit dem Text und den Anhängen. In anderen Apps wird daraus eine .eml-Datei, die sich in einem E-Mail-Programm öffnen lässt.";

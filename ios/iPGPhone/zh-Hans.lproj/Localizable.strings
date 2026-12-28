@@ -222,7 +222,6 @@
 "The key has been revoked." = "此密钥已被吊销。";
 "The key has expired." = "此密钥已过期。";
 "Attachment" = "附件";
-"The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB." = "附件将被加密为 .gpg 文件。文本不会被使用。上限为 50 MB。";
 "%@" = "%@";
 "The address is not an iPGPhone address the app knows." = "此地址不是 App 可识别的 iPGPhone 地址。";
 "Decrypt message" = "解密消息";
@@ -346,3 +345,12 @@
 "decrypt the message with the key “%@”" = "使用密钥“%@”解密消息";
 "sign with the key “%@”" = "使用密钥“%@”签名";
 "“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "“以文件共享”会将消息作为 .asc 文件发送，收件人可直接在 iPGPhone 中打开。";
+
+/* Text and attachments in one message, and the Mac's first screen */
+"Drop an encrypted message here" = "将加密消息拖放到此处";
+"Or paste the message, or open an .asc, .gpg or .pgp file." = "或者粘贴消息，或打开 .asc、.gpg 或 .pgp 文件。";
+"Drop files or images here to encrypt them with the text" = "将文件或图像拖放到此处，与文本一起加密";
+"Everything is encrypted together in one .gpg file, up to 35 MB." = "所有内容将一起加密为一个 .gpg 文件，最大 35 MB。";
+"The text and the attachments are larger than the 35 MB limit together." = "文本和附件合计超过了 35 MB 的上限。";
+"You can attach up to 100 files." = "最多可以附加 100 个文件。";
+"The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app." = "收件人会收到一个包含文本和附件的文件。在其他 App 中，它会成为 .eml 文件，可用邮件 App 打开。";

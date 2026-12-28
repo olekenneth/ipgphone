@@ -109,6 +109,21 @@ struct StoredKey: Identifiable, Equatable {
     /// First user ID, or the fingerprint when the key has none.
     var title: String { info.userIds.first ?? Fingerprint.grouped(info.fingerprint) }
 
+    /// The name in the first user ID, without the address: "Kari" for "Kari <kari@example.org>".
+    /// The whole title when there is no name.
+    var displayName: String {
+        guard address != nil, let open = title.lastIndex(of: "<") else { return title }
+        let name = title[..<open].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? title : name
+    }
+
+    /// The email address in the first user ID, when `displayName` does not already show it.
+    var displayAddress: String? {
+        address.flatMap { displayName.contains($0) ? nil : $0 }
+    }
+
+    private var address: String? { info.userIds.first.flatMap(KeyFetcher.address(in:)) }
+
     var canEncrypt: Bool { info.encryptionFingerprint != nil }
 
     /// Whether the key (primary key or subkey) has this fingerprint.

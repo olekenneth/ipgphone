@@ -222,7 +222,6 @@
 "The key has been revoked." = "La chiave è stata revocata.";
 "The key has expired." = "La chiave è scaduta.";
 "Attachment" = "Allegato";
-"The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB." = "L'allegato viene cifrato in un file .gpg. Il testo non viene usato. Il limite è 50 MB.";
 "%@" = "%@";
 "The address is not an iPGPhone address the app knows." = "L'indirizzo non è un indirizzo iPGPhone riconosciuto dall'app.";
 "Decrypt message" = "Decifra messaggio";
@@ -346,3 +345,12 @@
 "decrypt the message with the key “%@”" = "decifrare il messaggio con la chiave «%@»";
 "sign with the key “%@”" = "firmare con la chiave «%@»";
 "“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "«Condividi come file» invia il messaggio come file .asc, che il destinatario può aprire direttamente in iPGPhone.";
+
+/* Text and attachments in one message, and the Mac's first screen */
+"Drop an encrypted message here" = "Trascina qui un messaggio cifrato";
+"Or paste the message, or open an .asc, .gpg or .pgp file." = "Oppure incolla il messaggio o apri un file .asc, .gpg o .pgp.";
+"Drop files or images here to encrypt them with the text" = "Trascina qui file o immagini per cifrarli insieme al testo";
+"Everything is encrypted together in one .gpg file, up to 35 MB." = "Tutto viene cifrato insieme in un unico file .gpg, fino a 35 MB.";
+"The text and the attachments are larger than the 35 MB limit together." = "Il testo e gli allegati superano insieme il limite di 35 MB.";
+"You can attach up to 100 files." = "Puoi allegare fino a 100 file.";
+"The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app." = "Il destinatario riceve un unico file con il testo e gli allegati. In altre app diventa un file .eml, che si apre in un'app di posta.";

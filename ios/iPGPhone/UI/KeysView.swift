@@ -13,17 +13,37 @@ struct KeysView: View {
     @State private var creating = false
     /// Keys that were fetched for the card, until the user confirms the import.
     @State private var pending: PendingImport?
-    /// The Secure Enclave key the user asked to delete, until it is confirmed.
+    /// The key the user asked to delete, until it is confirmed: a Secure Enclave key, and on the
+    /// Mac any key.
     @State private var deleting: StoredKey?
 
     var body: some View {
         NavigationStack {
-            List {
+            GroupedList {
+                #if os(macOS)
+                // The keys are what the user comes for. The card is read once in a while.
+                keysSection
                 cardSection
                 if let card = store.card {
-                    cardDetails(card)
+                    if store.key(for: card.info) == nil { cardKeySection(card) }
+                    Section {
+                        DisclosureGroup {
+                            cardInformation(card)
+                            cardSlots(card)
+                        } label: {
+                            Text("Card information")
+                        }
+                    }
+                }
+                #else
+                cardSection
+                if let card = store.card {
+                    Section("Card information") { cardInformation(card) }
+                    Section("Keys on the card") { cardSlots(card) }
+                    cardKeySection(card)
                 }
                 keysSection
+                #endif
                 Section {
                     LabeledContent("iPGPhone core", value: coreVersion())
                 }
@@ -74,60 +94,81 @@ struct KeysView: View {
                 }
             }
             .confirmationDialog(
-                "Delete the key and the private key?",
+                Text(
+                    deletesPrivateKey ? "Delete the key and the private key?" : "Delete the key?"),
                 isPresented: Binding(
                     get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                 titleVisibility: .visible, presenting: deleting
             ) { key in
-                Button("Delete for good", role: .destructive) { store.delete(key) }
+                if store.isDeviceKey(key) {
+                    Button("Delete for good", role: .destructive) { store.delete(key) }
+                } else {
+                    Button("Delete", role: .destructive) { store.delete(key) }
+                }
                 Button("Cancel", role: .cancel) {}
-            } message: { _ in
-                Text(verbatim: DeviceKeyText.deleteWarning)
+            } message: { key in
+                if store.isDeviceKey(key) {
+                    Text(verbatim: DeviceKeyText.deleteWarning)
+                }
             }
         }
     }
+
+    private var deletesPrivateKey: Bool { deleting.map(store.isDeviceKey) ?? false }
 
     // MARK: Card
 
     private var cardSection: some View {
         Section {
+            #if os(macOS)
+            CardRow(
+                card: store.card, key: store.card.flatMap { store.key(for: $0.info) },
+                reading: reading, read: readCard)
+            #else
             Button {
                 readCard()
             } label: {
                 Label(reading ? "Reading…" : "Read YubiKey", systemImage: "wave.3.right.circle")
             }
             .disabled(reading)
+            #endif
             if let error {
                 ErrorRow(message: error)
             }
         } header: {
             Text("OpenPGP card")
         } footer: {
+            #if os(iOS)
             Text(verbatim: DeviceText.readCardNote)
+                .footerFont()
+            #endif
         }
     }
 
-    @ViewBuilder private func cardDetails(_ card: CardSnapshot) -> some View {
-        Section("Card information") {
-            LabeledContent("Serial number", value: card.info.identity.serial)
-            LabeledContent(
-                "OpenPGP", value: "\(card.info.identity.specMajor).\(card.info.identity.specMinor)")
-            LabeledContent("PIN attempts left", value: String(card.info.pwStatus.pw1Retries))
-            LabeledContent(
-                "PIN for signing",
-                value: card.info.pwStatus.pw1ValidForMultipleSignatures
-                    ? localized("Valid for several signatures") : localized("Valid for one signature"))
-            if let count = card.signatureCount {
-                LabeledContent("Signatures made", value: String(count))
-            }
+    @ViewBuilder private func cardInformation(_ card: CardSnapshot) -> some View {
+        LabeledContent("Serial number", value: card.info.identity.serial)
+        LabeledContent(
+            "OpenPGP", value: "\(card.info.identity.specMajor).\(card.info.identity.specMinor)")
+        LabeledContent("PIN attempts left", value: String(card.info.pwStatus.pw1Retries))
+        LabeledContent(
+            "PIN for signing",
+            value: card.info.pwStatus.pw1ValidForMultipleSignatures
+                ? localized("Valid for several signatures") : localized("Valid for one signature"))
+        if let count = card.signatureCount {
+            LabeledContent("Signatures made", value: String(count))
         }
-        Section("Keys on the card") {
-            slot("Signing", card.info.signatureFingerprint, card.info.signatureAlgorithm)
-            slot("Decryption", card.info.decryptionFingerprint, card.info.decryptionAlgorithm)
-            slot(
-                "Authentication", card.info.authenticationFingerprint,
-                card.info.authenticationAlgorithm)
-        }
+    }
+
+    @ViewBuilder private func cardSlots(_ card: CardSnapshot) -> some View {
+        slot("Signing", card.info.signatureFingerprint, card.info.signatureAlgorithm)
+        slot("Decryption", card.info.decryptionFingerprint, card.info.decryptionAlgorithm)
+        slot(
+            "Authentication", card.info.authenticationFingerprint,
+            card.info.authenticationAlgorithm)
+    }
+
+    /// The stored public key that belongs to the card, or the ways to get it.
+    private func cardKeySection(_ card: CardSnapshot) -> some View {
         Section {
             if let key = store.key(for: card.info) {
                 Label {
@@ -138,28 +179,30 @@ struct KeysView: View {
             } else if card.info.decryptionFingerprint == nil {
                 Text("The card has no decryption key.").foregroundStyle(.secondary)
             } else {
-                if let url = card.publicKeyURL {
+                ButtonRow {
+                    if let url = card.publicKeyURL {
+                        Button {
+                            fetch(from: url, for: card.info)
+                        } label: {
+                            Label("Fetch from the address on the card", systemImage: "link")
+                        }
+                        .disabled(fetching)
+                    }
                     Button {
-                        fetch(from: url, for: card.info)
+                        fetchFromKeyserver(for: card.info)
                     } label: {
-                        Label("Fetch from the address on the card", systemImage: "link")
+                        Label("Search keys.openpgp.org", systemImage: "magnifyingglass")
                     }
                     .disabled(fetching)
-                }
-                Button {
-                    fetchFromKeyserver(for: card.info)
-                } label: {
-                    Label("Search keys.openpgp.org", systemImage: "magnifyingglass")
-                }
-                .disabled(fetching)
-                Button {
-                    importing = true
-                } label: {
-                    Label("Paste the key", systemImage: "doc.on.clipboard")
+                    Button {
+                        importing = true
+                    } label: {
+                        Label("Paste the key", systemImage: "doc.on.clipboard")
+                    }
                 }
             }
             if let notice {
-                Text(verbatim: notice).font(.callout).foregroundStyle(.secondary)
+                Text(verbatim: notice).font(.appCallout).foregroundStyle(.secondary)
             }
         } header: {
             Text("Public key for the card")
@@ -167,8 +210,10 @@ struct KeysView: View {
             if store.key(for: card.info) == nil, card.info.decryptionFingerprint != nil {
                 if let url = card.publicKeyURL {
                     Text(verbatim: url)
+                        .footerFont()
                 } else {
                     Text("The card does not store the public key. It must be imported before the app can decrypt.")
+                        .footerFont()
                 }
             }
         }
@@ -179,16 +224,16 @@ struct KeysView: View {
     {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).font(.subheadline)
+                Text(title).font(.appSubheadline)
                 Spacer()
                 if fingerprint != nil, let algorithm {
-                    Text(verbatim: algorithm).font(.subheadline).foregroundStyle(.secondary)
+                    Text(verbatim: algorithm).font(.appSubheadline).foregroundStyle(.secondary)
                 }
             }
             if let fingerprint {
                 FingerprintText(fingerprint: fingerprint)
             } else {
-                Text("Empty key slot").font(.footnote).foregroundStyle(.secondary)
+                Text("Empty key slot").font(.appFootnote).foregroundStyle(.secondary)
             }
         }
     }
@@ -203,38 +248,45 @@ struct KeysView: View {
                 } icon: {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 }
-                .font(.callout)
+                .font(.appCallout)
             }
             if store.keys.isEmpty {
                 Text("No keys have been imported.").foregroundStyle(.secondary)
-                Button {
-                    importing = true
-                } label: {
-                    Label("Import key", systemImage: "plus")
-                }
-                Button {
-                    creating = true
-                } label: {
-                    Label("Create key", systemImage: "key.viewfinder")
+                ButtonRow {
+                    Button {
+                        importing = true
+                    } label: {
+                        Label("Import key", systemImage: "plus")
+                    }
+                    Button {
+                        creating = true
+                    } label: {
+                        Label("Create key", systemImage: "key.viewfinder")
+                    }
                 }
             }
             ForEach(store.keys) { key in
                 NavigationLink {
                     KeyDetailView(fingerprint: key.id)
                 } label: {
+                    #if os(macOS)
+                    KeyRow(
+                        key: key, isOwn: key.id == store.ownKeyFingerprint,
+                        onDevice: store.isDeviceKey(key))
+                    #else
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(verbatim: key.title)
                             if key.id == store.ownKeyFingerprint {
                                 Text("My key")
-                                    .font(.caption2)
+                                    .font(.appCaption2)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Capsule().fill(Color.accentColor.opacity(0.15)))
                             }
                             if store.isDeviceKey(key) {
                                 Image(systemName: DeviceText.deviceSymbol)
-                                    .font(.caption)
+                                    .font(.appCaption)
                                     .foregroundStyle(.secondary)
                                     .accessibilityLabel(Text(verbatim: DeviceText.privateKeyOnDevice))
                             }
@@ -242,15 +294,25 @@ struct KeysView: View {
                         if key.canEncrypt {
                             HStack(spacing: 6) {
                                 Text(verbatim: String(key.info.fingerprint.suffix(16)))
-                                    .font(.caption.monospaced())
+                                    .font(.appCaption.monospaced())
                                     .foregroundStyle(.secondary)
                                 VerifiedBadge(verified: key.verified)
                             }
                         } else {
-                            KeyStatusText(key: key).font(.caption)
+                            KeyStatusText(key: key).font(.appCaption)
                         }
                     }
+                    #endif
                 }
+                #if os(macOS)
+                // The iPhone deletes with a swipe, which a form on the Mac does not have.
+                .contextMenu {
+                    Button("Copy fingerprint") { Clipboard.copy(key.info.fingerprint) }
+                    Button("Copy public key") { Clipboard.copy(key.info.armored) }
+                    Divider()
+                    Button("Delete", role: .destructive) { deleting = key }
+                }
+                #endif
             }
             .onDelete { offsets in
                 for key in offsets.map({ store.keys[$0] }) {
@@ -351,120 +413,36 @@ struct KeyDetailView: View {
     }
 
     private func content(_ key: StoredKey) -> some View {
-        List {
-            Section("User IDs") {
-                if key.info.userIds.isEmpty {
-                    Text("No valid user IDs").foregroundStyle(.secondary)
-                }
-                ForEach(key.info.userIds, id: \.self) { userID in
-                    Text(verbatim: userID).textSelection(.enabled)
-                }
-            }
+        GroupedList {
+            #if os(macOS)
+            // Who it is and what can be done with it first, the technical details last.
             Section {
-                LabeledContent("Algorithm", value: key.info.algorithm)
-                LabeledContent("Usage", value: usage(key.info.primaryUsage))
-                LabeledContent("Created", value: date(key.info.created))
-                if let expires = key.info.expires {
-                    LabeledContent("Expires", value: date(expires))
-                }
-                LabeledContent("Status") { KeyStatusText(key: key) }
-                FingerprintText(fingerprint: key.info.fingerprint)
-                Button {
-                    Clipboard.copy(key.info.fingerprint)
-                    copiedFingerprint = true
-                } label: {
-                    Label(
-                        copiedFingerprint ? "Copied" : "Copy fingerprint",
-                        systemImage: copiedFingerprint ? "checkmark" : "doc.on.doc")
-                }
-            } header: {
-                Text("Primary key")
-            }
-            if !key.info.subkeys.isEmpty {
-                Section("Subkeys") {
-                    ForEach(key.info.subkeys, id: \.fingerprint) { sub in
-                        subkeyRow(sub, encryption: sub.fingerprint == key.info.encryptionFingerprint)
-                    }
-                }
-            }
-            if store.isDeviceKey(key) {
-                Section {
-                    Label {
-                        Text(verbatim: DeviceText.privateKeyOnDevice)
-                    } icon: {
-                        Image(systemName: DeviceText.deviceSymbol)
-                    }
-                } header: {
-                    Text("Secure Enclave")
-                } footer: {
-                    Text(verbatim: DeviceKeyText.storageNote)
-                }
-            }
-            Section {
-                Toggle(
-                    "Fingerprint has been compared",
-                    isOn: Binding(
-                        get: { key.verified },
-                        set: { store.setVerified(key, $0) }))
-                #if os(iOS)
-                Button {
-                    scanning = true
-                } label: {
-                    Label("Scan QR code and compare", systemImage: "qrcode.viewfinder")
-                }
-                #endif
-                Button {
-                    showingQR = true
-                } label: {
-                    Label("Show fingerprint as QR code", systemImage: "qrcode")
-                }
-            } header: {
-                Text("Verification")
+                KeyHeader(
+                    key: key, isOwn: key.id == store.ownKeyFingerprint,
+                    onDevice: store.isDeviceKey(key))
+                actions(key)
             } footer: {
-                Text("Compare the fingerprint with the owner of the key, for example face to face or by scanning the QR code in their app. The mark is only for you and is not shared.")
+                updateNote
             }
+            verificationSection(key)
+            ownKeySection(key)
+            userIDSection(key)
+            primaryKeySection(key)
+            subkeySection(key)
+            deviceKeySection(key)
+            #else
+            userIDSection(key)
+            primaryKeySection(key)
+            subkeySection(key)
+            deviceKeySection(key)
+            verificationSection(key)
+            ownKeySection(key)
             Section {
-                if key.id == store.ownKeyFingerprint {
-                    Label("This is your key", systemImage: "person.crop.circle.badge.checkmark")
-                    Button("Don't use as my key") { store.setOwnKey(nil) }
-                } else {
-                    Button {
-                        store.setOwnKey(key.id)
-                    } label: {
-                        Label("Use as my key", systemImage: "person.crop.circle")
-                    }
-                }
+                actions(key)
             } footer: {
-                Text("Your own key is used by “Also encrypt to me”. The key that belongs to the YubiKey is chosen automatically when the card is read.")
+                updateNote
             }
-            Section {
-                Button {
-                    refresh(key)
-                } label: {
-                    Label(
-                        refreshing ? "Fetching…" : "Update from keyserver",
-                        systemImage: "arrow.clockwise")
-                }
-                .disabled(refreshing)
-                if let notice {
-                    Text(verbatim: notice).font(.callout).foregroundStyle(.secondary)
-                }
-                ShareLink(item: key.info.armored) {
-                    Label("Share key", systemImage: "square.and.arrow.up")
-                }
-                Button {
-                    Clipboard.copy(key.info.armored)
-                } label: {
-                    Label("Copy public key", systemImage: "doc.on.doc")
-                }
-                Button(role: .destructive) {
-                    confirmDelete = true
-                } label: {
-                    Label("Delete", systemImage: "trash")
-                }
-            } footer: {
-                Text("Updating fetches the key from keys.openpgp.org by fingerprint, for example to get a new expiry date or a revocation.")
-            }
+            #endif
         }
         .navigationTitle(Text(verbatim: key.title))
         .inlineNavigationTitle()
@@ -503,12 +481,198 @@ struct KeyDetailView: View {
         #endif
     }
 
+    private func userIDSection(_ key: StoredKey) -> some View {
+        Section("User IDs") {
+            if key.info.userIds.isEmpty {
+                Text("No valid user IDs").foregroundStyle(.secondary)
+            }
+            ForEach(key.info.userIds, id: \.self) { userID in
+                Text(verbatim: userID).textSelection(.enabled)
+            }
+        }
+    }
+
+    private func primaryKeySection(_ key: StoredKey) -> some View {
+        Section {
+            LabeledContent("Algorithm", value: key.info.algorithm)
+            LabeledContent("Usage", value: usage(key.info.primaryUsage))
+            LabeledContent("Created", value: date(key.info.created))
+            if let expires = key.info.expires {
+                LabeledContent("Expires", value: date(expires))
+            }
+            LabeledContent("Status") { KeyStatusText(key: key) }
+            // The Mac shows the fingerprint with the verification, where it is needed.
+            #if os(iOS)
+            FingerprintText(fingerprint: key.info.fingerprint)
+            copyFingerprintButton(key)
+            #endif
+        } header: {
+            Text("Primary key")
+        }
+    }
+
+    private func copyFingerprintButton(_ key: StoredKey) -> some View {
+        Button {
+            Clipboard.copy(key.info.fingerprint)
+            copiedFingerprint = true
+        } label: {
+            Label(
+                copiedFingerprint ? "Copied" : "Copy fingerprint",
+                systemImage: copiedFingerprint ? "checkmark" : "doc.on.doc")
+        }
+    }
+
+    @ViewBuilder private func subkeySection(_ key: StoredKey) -> some View {
+        if !key.info.subkeys.isEmpty {
+            Section("Subkeys") {
+                ForEach(key.info.subkeys, id: \.fingerprint) { sub in
+                    subkeyRow(sub, encryption: sub.fingerprint == key.info.encryptionFingerprint)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func deviceKeySection(_ key: StoredKey) -> some View {
+        if store.isDeviceKey(key) {
+            Section {
+                Label {
+                    Text(verbatim: DeviceText.privateKeyOnDevice)
+                } icon: {
+                    Image(systemName: DeviceText.deviceSymbol)
+                }
+            } header: {
+                Text("Secure Enclave")
+            } footer: {
+                Text(verbatim: DeviceKeyText.storageNote)
+                    .footerFont()
+            }
+        }
+    }
+
+    private func verificationSection(_ key: StoredKey) -> some View {
+        Section {
+            #if os(macOS)
+            FingerprintText(fingerprint: key.info.fingerprint)
+            #endif
+            Toggle(
+                "Fingerprint has been compared",
+                isOn: Binding(
+                    get: { key.verified },
+                    set: { store.setVerified(key, $0) }))
+            #if os(iOS)
+            Button {
+                scanning = true
+            } label: {
+                Label("Scan QR code and compare", systemImage: "qrcode.viewfinder")
+            }
+            #endif
+            ButtonRow {
+                #if os(macOS)
+                copyFingerprintButton(key)
+                #endif
+                Button {
+                    showingQR = true
+                } label: {
+                    Label("Show fingerprint as QR code", systemImage: "qrcode")
+                }
+            }
+        } header: {
+            Text("Verification")
+        } footer: {
+            Text("Compare the fingerprint with the owner of the key, for example face to face or by scanning the QR code in their app. The mark is only for you and is not shared.")
+                .footerFont()
+        }
+    }
+
+    private func ownKeySection(_ key: StoredKey) -> some View {
+        Section {
+            #if os(macOS)
+            Toggle(
+                "Use as my key",
+                isOn: Binding(
+                    get: { key.id == store.ownKeyFingerprint },
+                    set: { store.setOwnKey($0 ? key.id : nil) }))
+            #else
+            if key.id == store.ownKeyFingerprint {
+                Label("This is your key", systemImage: "person.crop.circle.badge.checkmark")
+                Button("Don't use as my key") { store.setOwnKey(nil) }
+            } else {
+                Button {
+                    store.setOwnKey(key.id)
+                } label: {
+                    Label("Use as my key", systemImage: "person.crop.circle")
+                }
+            }
+            #endif
+        } footer: {
+            Text("Your own key is used by “Also encrypt to me”. The key that belongs to the YubiKey is chosen automatically when the card is read.")
+                .footerFont()
+        }
+    }
+
+    @ViewBuilder private func actions(_ key: StoredKey) -> some View {
+        #if os(macOS)
+        ButtonRow {
+            shareButtons(key)
+            refreshButton(key)
+            deleteButton
+        }
+        noticeRow
+        #else
+        refreshButton(key)
+        noticeRow
+        shareButtons(key)
+        deleteButton
+        #endif
+    }
+
+    private func refreshButton(_ key: StoredKey) -> some View {
+        Button {
+            refresh(key)
+        } label: {
+            Label(
+                refreshing ? "Fetching…" : "Update from keyserver",
+                systemImage: "arrow.clockwise")
+        }
+        .disabled(refreshing)
+    }
+
+    @ViewBuilder private var noticeRow: some View {
+        if let notice {
+            Text(verbatim: notice).font(.appCallout).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func shareButtons(_ key: StoredKey) -> some View {
+        ShareLink(item: key.info.armored) {
+            Label("Share key", systemImage: "square.and.arrow.up")
+        }
+        Button {
+            Clipboard.copy(key.info.armored)
+        } label: {
+            Label("Copy public key", systemImage: "doc.on.doc")
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            confirmDelete = true
+        } label: {
+            Label("Delete", systemImage: "trash")
+        }
+    }
+
+    private var updateNote: some View {
+        Text("Updating fetches the key from keys.openpgp.org by fingerprint, for example to get a new expiry date or a revocation.")
+            .footerFont()
+    }
+
     private func subkeyRow(_ sub: SubkeyInfo, encryption: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(verbatim: sub.algorithm).font(.subheadline)
+                Text(verbatim: sub.algorithm).font(.appSubheadline)
                 Spacer()
-                Text(verbatim: usage(sub.usage)).font(.subheadline).foregroundStyle(.secondary)
+                Text(verbatim: usage(sub.usage)).font(.appSubheadline).foregroundStyle(.secondary)
             }
             FingerprintText(fingerprint: sub.fingerprint)
             Group {
@@ -526,9 +690,9 @@ struct KeyDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .font(.caption)
+            .font(.appCaption)
             if encryption {
-                Text("Used for encryption").font(.caption).foregroundStyle(.secondary)
+                Text("Used for encryption").font(.appCaption).foregroundStyle(.secondary)
             }
         }
     }
@@ -585,7 +749,7 @@ struct FingerprintQRSheet: View {
                     .background(Color.white)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .padding()
-                Text(verbatim: key.title).font(.headline)
+                Text(verbatim: key.title).font(.appHeadline)
                 FingerprintText(fingerprint: key.info.fingerprint)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
@@ -638,6 +802,7 @@ struct ImportKeyView: View {
                     Text("Paste or open a public key")
                 } footer: {
                     Text("The whole block starting with “-----BEGIN PGP PUBLIC KEY BLOCK-----”, or an .asc file. If it contains several keys, all are imported.")
+                        .footerFont()
                 }
 
                 Section {
@@ -669,8 +834,10 @@ struct ImportKeyView: View {
                 } footer: {
                     if isEmail {
                         Text("WKD asks the domain in the address directly. The lookup reveals to the domain that someone is looking up this address. Check the fingerprint against another source before you trust the key.")
+                            .footerFont()
                     } else {
                         Text("Email addresses and fingerprints are looked up on keys.openpgp.org. Check the fingerprint against another source before you trust the key.")
+                            .footerFont()
                     }
                 }
 
@@ -809,8 +976,10 @@ struct CreateKeyView: View {
                 } footer: {
                     if let userID {
                         Text(verbatim: userID)
+                            .footerFont()
                     } else {
                         Text("The name and email address are part of the public key and visible to everyone who gets it.")
+                            .footerFont()
                     }
                 }
 
@@ -823,6 +992,7 @@ struct CreateKeyView: View {
                     Text("Secure Enclave")
                 } footer: {
                     Text(verbatim: DeviceKeyText.storageNote)
+                        .footerFont()
                 }
 
                 Section {
@@ -836,6 +1006,7 @@ struct CreateKeyView: View {
                     .disabled(working || userID == nil)
                 } footer: {
                     Text(verbatim: DeviceText.createKeyNote)
+                        .footerFont()
                 }
 
                 if let error {

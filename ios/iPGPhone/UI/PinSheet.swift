@@ -57,8 +57,10 @@ struct PinSheet: View {
                 } footer: {
                     if let retries = store.card?.info.pwStatus.pw1Retries {
                         Text("PIN attempts left at the last reading: \(Int(retries)). The PIN is sent only once and is not stored.")
+                            .footerFont()
                     } else {
                         Text(verbatim: DeviceText.pinNote)
+                            .footerFont()
                     }
                 }
 

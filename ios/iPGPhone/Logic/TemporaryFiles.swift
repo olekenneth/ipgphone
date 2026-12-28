@@ -73,12 +73,30 @@ enum TemporaryFiles {
 }
 
 /// An attachment to be encrypted.
-struct Attachment: Equatable {
+struct Attachment: Equatable, Identifiable {
+    let id = UUID()
     let name: String
     let data: Data
 
     /// Largest attachment the core accepts (50 MB).
     static let maxBytes = 50 * 1024 * 1024
+
+    /// Compared by identity, so a change in the list does not compare megabytes of content.
+    static func == (a: Attachment, b: Attachment) -> Bool { a.id == b.id }
+
+    /// `name`, or "name 2.jpg" when an attachment already has it. Images from the photo library
+    /// come without names of their own.
+    static func uniqueName(_ name: String, among attachments: [Attachment]) -> String {
+        let taken = Set(attachments.map { $0.name.lowercased() })
+        guard taken.contains(name.lowercased()) else { return name }
+        let ext = ContentSniffer.pathExtension(name)
+        let base = ext.map { String(name.dropLast($0.count + 1)) } ?? name
+        // The extension as it was written, not in lower case.
+        let suffix = ext == nil ? "" : String(name.dropFirst(base.count))
+        var number = 2
+        while taken.contains("\(base) \(number)\(suffix)".lowercased()) { number += 1 }
+        return "\(base) \(number)\(suffix)"
+    }
 }
 
 /// An encrypted file opened in the app (binary `.gpg`/`.pgp` or armored `.asc`).

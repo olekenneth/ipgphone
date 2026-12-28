@@ -60,6 +60,10 @@ struct MIMEDisplay: Equatable {
     let body: DecryptedItem?
     let attachments: [DecryptedItem]
 
+    /// Whether it has the header fields of an email. A text with attachments from this app is the
+    /// same kind of message without them.
+    var isEmail: Bool { subject != nil || from != nil }
+
     static func == (a: MIMEDisplay, b: MIMEDisplay) -> Bool {
         a.subject == b.subject && a.from == b.from && a.body?.data == b.body?.data
             && a.body?.type == b.body?.type && a.attachments.map(\.data) == b.attachments.map(\.data)
@@ -75,6 +79,26 @@ enum MIMEMessage {
     private static let maxParts = 200
 
     // MARK: Display
+
+    /// What to show for a decrypted message, or `nil` when it is not an email or a message with
+    /// attachments. The name comes from the sender and is not signed, so it only rules files out:
+    /// the content must itself start with the header fields of a MIME message.
+    static func display(decrypted data: Data, fileName: String?) -> MIMEDisplay? {
+        if let fileName, ContentSniffer.pathExtension(fileName) != "eml" { return nil }
+        guard startsWithHeader(data) else { return nil }
+        return display(data)
+    }
+
+    /// Whether there is a `Content-Type` field before the first empty line. Looks only at the
+    /// start, so a large file of another kind is not parsed.
+    private static func startsWithHeader(_ data: Data) -> Bool {
+        let start = String(decoding: data.prefix(64 * 1024), as: UTF8.self)
+        for line in start.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            if line.isEmpty { return false }
+            if line.lowercased().hasPrefix("content-type:") { return true }
+        }
+        return false
+    }
 
     /// What to show, or `nil` when `data` is not a MIME message.
     static func display(_ data: Data) -> MIMEDisplay? {
@@ -279,35 +303,42 @@ enum MIMEMessage {
     }
 
     /// The parts between the `--boundary` lines. The line break before a boundary belongs to it.
+    ///
+    /// Goes through the text as bytes: a large attachment has hundreds of thousands of lines, and
+    /// looking at them as characters takes seconds.
     private static func split(_ body: String, boundary: String) -> [String]? {
         let delimiter = "--" + boundary
+        let bytes = body.utf8
         var parts: [String] = []
-        var current: [Substring]?
-        var closed = false
-        for line in body.split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.hasSuffix("\r") ? line.dropLast() : line
-            let bare = trimmed.reversed().drop { $0 == " " || $0 == "\t" }.reversed()
-            let marker = String(bare)
-            if marker == delimiter || marker == delimiter + "--" {
-                if let current { parts.append(joined(current)) }
-                if marker == delimiter + "--" {
-                    closed = true
-                    break
+        /// Where the current part starts. `nil` before the first boundary.
+        var partStart: String.Index?
+        var lineStart = bytes.startIndex
+        while true {
+            let lineEnd = bytes[lineStart...].firstIndex(of: UInt8(ascii: "\n")) ?? bytes.endIndex
+            let line = bytes[lineStart..<lineEnd]
+            if line.starts(with: delimiter.utf8) {
+                var marker = String(body[lineStart..<lineEnd])
+                while let last = marker.last, last == " " || last == "\t" || last == "\r" {
+                    marker.removeLast()
                 }
-                current = []
-                continue
+                let closes = marker == delimiter + "--"
+                if closes || marker == delimiter {
+                    if let partStart {
+                        var end = lineStart
+                        if end > partStart { end = bytes.index(before: end) }
+                        if end > partStart, bytes[bytes.index(before: end)] == UInt8(ascii: "\r") {
+                            end = bytes.index(before: end)
+                        }
+                        parts.append(String(body[partStart..<end]))
+                    }
+                    if closes { return parts.isEmpty ? nil : parts }
+                    partStart = lineEnd < bytes.endIndex ? bytes.index(after: lineEnd) : lineEnd
+                }
             }
-            current?.append(line)
+            // Without a closing boundary the message is truncated. Then it is better shown as text.
+            guard lineEnd < bytes.endIndex else { return nil }
+            lineStart = bytes.index(after: lineEnd)
         }
-        // Without a closing boundary the message is truncated. Then it is better shown as text.
-        guard closed, !parts.isEmpty else { return nil }
-        return parts
-    }
-
-    private static func joined(_ lines: [Substring]) -> String {
-        var text = lines.joined(separator: "\n")
-        if text.hasSuffix("\r") { text.removeLast() }
-        return text
     }
 
     /// `type/subtype; name=value; name="value"` → the type in lower case and the parameters.

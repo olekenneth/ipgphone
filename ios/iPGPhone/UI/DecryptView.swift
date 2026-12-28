@@ -20,6 +20,9 @@ struct DecryptView: View {
     @State private var unconfirmed: [PreparedDecryption] = []
     /// Set while the Secure Enclave decrypts (waiting for Face ID or passcode).
     @State private var decrypting = false
+    /// Set while a large message with attachments is taken apart. Cleared with the result, so
+    /// plaintext that is ready too late is dropped.
+    @State private var unpacking: UUID?
     /// The plaintext content, recognised by type. Set together with `result`.
     @State private var item: DecryptedItem?
     /// Set when the plaintext is a MIME message (encrypted email): body and attachments.
@@ -36,97 +39,7 @@ struct DecryptView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                if store.keys.isEmpty {
-                    GettingStartedSection()
-                }
-
-                Section {
-                    // The message is shown as a short excerpt. It is never edited by hand, and a
-                    // text field with the whole block is both long and tedious to scroll past.
-                    if let file = router.encryptedFile {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: file.name)
-                                Text(verbatim: Self.size(file.data.count))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "doc.fill")
-                        }
-                    } else if message.isEmpty {
-                        Text("No message yet.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(verbatim: preview)
-                                .font(.caption.monospaced())
-                                .lineLimit(4)
-                                .truncationMode(.middle)
-                                .foregroundStyle(.secondary)
-                            Text("\(Int(message.count)) characters")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    HStack {
-                        PasteButton(payloadType: String.self) { strings in
-                            let text = strings.joined(separator: "\n")
-                            Task { @MainActor in router.encryptedMessage = text }
-                        }
-                        .labelStyle(.titleAndIcon)
-                        Spacer()
-                        if hasMessage {
-                            Button("Clear", role: .destructive) {
-                                router.encryptedMessage = ""
-                                router.encryptedFile = nil
-                            }
-                            .buttonStyle(.borderless)
-                        }
-                    }
-                    Button {
-                        pickingFile = true
-                    } label: {
-                        Label("Open file", systemImage: "doc")
-                    }
-                } header: {
-                    Text("Encrypted message")
-                } footer: {
-                    Text("Paste the whole message, from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”, or open an .asc, .gpg or .pgp file.")
-                }
-
-                Section {
-                    if isCleartextSigned {
-                        Button {
-                            verifyCleartext()
-                        } label: {
-                            Label("Verify signature", systemImage: "checkmark.seal")
-                        }
-                    } else {
-                        Button {
-                            prepare()
-                        } label: {
-                            Label(decrypting ? "Decrypting …" : "Decrypt", systemImage: "lock.open")
-                        }
-                        .disabled(!hasMessage || decrypting)
-                    }
-                } footer: {
-                    if isCleartextSigned {
-                        Text("The message is signed but not encrypted. The signature is checked without the YubiKey.")
-                    } else if !store.keys.isEmpty {
-                        Text(verbatim: DeviceText.decryptNote)
-                    }
-                }
-
-                if let error {
-                    Section { ErrorRow(message: error) }
-                }
-
-                if let result {
-                    resultSection(result)
-                }
-            }
+            screen
             .navigationTitle("Decrypt")
             .sheet(item: $prepared) { prepared in
                 PinSheet(
@@ -182,6 +95,164 @@ struct DecryptView: View {
         }
     }
 
+    /// The Mac starts with one large place for the message, and shows the result above the message
+    /// it came from. The iPhone has everything in one form.
+    @ViewBuilder private var screen: some View {
+        #if os(macOS)
+        Group {
+            if hasMessage {
+                Form {
+                    if let result { resultSection(result) }
+                    messageSection
+                    if result == nil { actionSection }
+                    errorSection
+                }
+            } else {
+                DecryptWelcome(
+                    showsGuide: store.keys.isEmpty,
+                    paste: { router.encryptedMessage = $0 },
+                    openFile: { pickingFile = true })
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .fileDrop(
+            onFile: { router.open($0, store: store) },
+            onText: { text in
+                // Only a message. A selection dragged from the decrypted text must not replace it.
+                guard Messages.extractArmored(from: text) != nil
+                    || Messages.extractCleartextSigned(from: text) != nil
+                else { return }
+                router.encryptedMessage = text
+            })
+        #else
+        Form {
+            if store.keys.isEmpty {
+                GettingStartedSection()
+            }
+            messageSection
+            actionSection
+            errorSection
+            if let result {
+                resultSection(result)
+            }
+        }
+        #endif
+    }
+
+    private var messageSection: some View {
+        Section {
+            // The message is shown as a short excerpt. It is never edited by hand, and a
+            // text field with the whole block is both long and tedious to scroll past.
+            if let file = router.encryptedFile {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: file.name)
+                        Text(verbatim: Self.size(file.data.count))
+                            .font(.appCaption)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "doc.fill")
+                }
+            } else if message.isEmpty {
+                Text("No message yet.")
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: preview)
+                        .font(.appCaption.monospaced())
+                        .lineLimit(4)
+                        .truncationMode(.middle)
+                        .foregroundStyle(.secondary)
+                    Text("\(Int(message.count)) characters")
+                        .font(.appCaption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            #if os(macOS)
+            ButtonRow {
+                pasteButton
+                openFileButton
+                clearButton
+            }
+            #else
+            HStack {
+                pasteButton
+                Spacer()
+                if hasMessage { clearButton.buttonStyle(.borderless) }
+            }
+            openFileButton
+            #endif
+        } header: {
+            Text("Encrypted message")
+        } footer: {
+            #if os(iOS)
+            Text("Paste the whole message, from “-----BEGIN PGP MESSAGE-----” to “-----END PGP MESSAGE-----”, or open an .asc, .gpg or .pgp file.")
+                .footerFont()
+            #endif
+        }
+    }
+
+    private var pasteButton: some View {
+        PasteButton(payloadType: String.self) { strings in
+            let text = strings.joined(separator: "\n")
+            Task { @MainActor in router.encryptedMessage = text }
+        }
+        .labelStyle(.titleAndIcon)
+    }
+
+    private var openFileButton: some View {
+        Button {
+            pickingFile = true
+        } label: {
+            Label("Open file", systemImage: "doc")
+        }
+    }
+
+    private var clearButton: some View {
+        Button("Clear", role: .destructive) {
+            router.encryptedMessage = ""
+            router.encryptedFile = nil
+        }
+    }
+
+    private var actionSection: some View {
+        Section {
+            if isCleartextSigned {
+                Button {
+                    verifyCleartext()
+                } label: {
+                    Label("Verify signature", systemImage: "checkmark.seal")
+                }
+                .prominentOnMac()
+            } else {
+                Button {
+                    prepare()
+                } label: {
+                    Label(
+                        decrypting || unpacking != nil ? "Decrypting …" : "Decrypt",
+                        systemImage: "lock.open")
+                }
+                .prominentOnMac()
+                .disabled(!hasMessage || decrypting || unpacking != nil)
+            }
+        } footer: {
+            if isCleartextSigned {
+                Text("The message is signed but not encrypted. The signature is checked without the YubiKey.")
+                    .footerFont()
+            } else if !store.keys.isEmpty {
+                Text(verbatim: DeviceText.decryptNote)
+                    .footerFont()
+            }
+        }
+    }
+
+    @ViewBuilder private var errorSection: some View {
+        if let error {
+            Section { ErrorRow(message: error) }
+        }
+    }
+
     @ViewBuilder private func resultSection(_ result: DecryptedMessage) -> some View {
         let summary = SignatureSummary(result.signature, keys: store.keys)
         // A text without a file name is the message itself: it is shown and copied, but never
@@ -216,11 +287,12 @@ struct DecryptView: View {
                         // This field is in the message and can be written by anyone. Only the
                         // signature line above says who actually signed.
                         Text("The sender field is not verified. See the signature above.")
-                            .font(.caption)
+                            .font(.appCaption)
                             .foregroundStyle(.secondary)
                     }
                 }
-                if mail.body == nil {
+                // A message with files only is complete without a text. An email is not.
+                if mail.body == nil, mail.isEmail {
                     Text("The email has no text.")
                         .foregroundStyle(.secondary)
                 }
@@ -229,36 +301,44 @@ struct DecryptView: View {
                 DecryptedItemRows(item: shown, offersFile: !shownIsText)
                     .id(shown.id)
             }
-            if mime != nil {
-                Button {
-                    showRawMIME.toggle()
-                } label: {
-                    Label(
-                        showRawMIME ? "Show as email" : "Show raw message",
-                        systemImage: showRawMIME ? "envelope" : "doc.plaintext")
+            ButtonRow {
+                if mime != nil {
+                    Button {
+                        showRawMIME.toggle()
+                    } label: {
+                        Label(
+                            showRawMIME ? "Show as email" : "Show raw message",
+                            systemImage: showRawMIME ? "envelope" : "doc.plaintext")
+                    }
                 }
-            }
-            Button {
-                router.reply(to: summary.replyRecipient)
-            } label: {
-                Label("Reply", systemImage: "arrowshape.turn.up.left")
-            }
-            // Only for text shown as text: the quote is plaintext the user has read.
-            if shownIsText, let text = shown?.text, ReplyQuote.canQuote(text) {
                 Button {
-                    router.reply(
-                        to: summary.replyRecipient, quote: ReplyQuote.draft(quoting: text) ?? "")
+                    router.reply(to: summary.replyRecipient)
                 } label: {
-                    Label("Reply with quote", systemImage: "text.quote")
+                    Label("Reply", systemImage: "arrowshape.turn.up.left")
+                }
+                // Only for text shown as text: the quote is plaintext the user has read.
+                if shownIsText, let text = shown?.text, ReplyQuote.canQuote(text) {
+                    Button {
+                        router.reply(
+                            to: summary.replyRecipient, quote: ReplyQuote.draft(quoting: text) ?? "")
+                    } label: {
+                        Label("Reply with quote", systemImage: "text.quote")
+                    }
                 }
             }
         } header: {
-            if mail != nil { Text("Email") } else { sectionTitle }
+            if let mail {
+                if mail.isEmail { Text("Email") } else { Text("Message") }
+            } else {
+                sectionTitle
+            }
         } footer: {
             if shownIsText {
                 Text("Copied text stays on this device only and is removed from the clipboard after a minute and a half. The plaintext is not stored.")
+                    .footerFont()
             } else {
                 Text(verbatim: DeviceText.temporaryContentNote)
+                    .footerFont()
             }
         }
         if let mail, !mail.attachments.isEmpty {
@@ -289,6 +369,7 @@ struct DecryptView: View {
     }
 
     private func clearResult() {
+        unpacking = nil
         result = nil
         item = nil
         mime = nil
@@ -308,12 +389,30 @@ struct DecryptView: View {
         let item = DecryptedItem(
             data: decrypted.plaintext, name: decrypted.fileName,
             sourceName: router.encryptedFile?.name)
-        self.item = item
-        // An encrypted email (PGP/MIME) is text without a file name. If it cannot be parsed, the
-        // text is shown as is.
-        mime = item.kind == .text && decrypted.fileName == nil
-            ? MIMEMessage.display(decrypted.plaintext) : nil
-        result = decrypted
+        func show(_ mime: MIMEDisplay?) {
+            self.item = item
+            self.mime = mime
+            result = decrypted
+        }
+        // An encrypted email (PGP/MIME), or a text with attachments from this app. A large one
+        // counts as a file, not as text. If it cannot be parsed, it is shown as it is.
+        guard item.kind == .text || item.kind == .file else { return show(nil) }
+        let data = decrypted.plaintext
+        let name = decrypted.fileName
+        guard data.count > ContentSniffer.maxInlineText else {
+            return show(MIMEMessage.display(decrypted: data, fileName: name))
+        }
+        // Tens of megabytes take a second or two, which must not stop the window.
+        let id = UUID()
+        unpacking = id
+        Task { @MainActor in
+            let mime = await Task.detached(priority: .userInitiated) {
+                MIMEMessage.display(decrypted: data, fileName: name)
+            }.value
+            guard unpacking == id else { return }
+            unpacking = nil
+            show(mime)
+        }
     }
 
     /// Checks the message before the PIN sheet opens, so message errors show without a PIN entry.
@@ -454,16 +553,16 @@ struct SignatureLine: View {
                     Text("Signed by \(key.title)")
                     if key.info.revoked {
                         Text("The key has been revoked.")
-                            .font(.caption)
+                            .font(.appCaption)
                             .foregroundStyle(.orange)
                     } else if key.info.expired {
                         Text("The key has expired.")
-                            .font(.caption)
+                            .font(.appCaption)
                             .foregroundStyle(.orange)
                     }
                     if !key.verified {
                         Text("The fingerprint has not been compared.")
-                            .font(.caption)
+                            .font(.appCaption)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -478,7 +577,7 @@ struct SignatureLine: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Signed by an unknown key")
                     Text(verbatim: Fingerprint.grouped(issuer))
-                        .font(.caption.monospaced())
+                        .font(.appCaption.monospaced())
                         .foregroundStyle(.secondary)
                 }
             } icon: {
@@ -517,6 +616,7 @@ struct GettingStartedSection: View {
             Text("Get started")
         } footer: {
             Text(verbatim: DeviceText.gettingStartedNote)
+                .footerFont()
         }
     }
 }

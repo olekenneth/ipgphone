@@ -14,7 +14,7 @@ struct ImportConfirmSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            GroupedList {
                 ForEach(pending.previews) { preview in
                     Section { rows(preview) }
                 }
@@ -23,12 +23,22 @@ struct ImportConfirmSheet: View {
                         Toggle("Use as my key", isOn: $useAsOwnKey)
                     } footer: {
                         Text("The key matches the YubiKey you read. Turn this on only if the key is yours.")
+                            .footerFont()
                     }
                 }
                 Section {
                     if let error { ErrorRow(message: error) }
-                } footer: {
+                    // A form on the Mac draws an empty box for a section without rows.
+                    #if os(macOS)
                     Text(verbatim: DeviceText.importNote)
+                        .font(.appFootnote)
+                        .foregroundStyle(.secondary)
+                    #endif
+                } footer: {
+                    #if os(iOS)
+                    Text(verbatim: DeviceText.importNote)
+                        .footerFont()
+                    #endif
                 }
             }
             .navigationTitle("Import key")
@@ -73,13 +83,13 @@ struct ImportConfirmSheet: View {
     @ViewBuilder private func updateRows(_ update: ImportPreview.Update, verified: Bool) -> some View {
         ForEach(update.addsUserIDs, id: \.self) { userID in
             VStack(alignment: .leading, spacing: 2) {
-                Text("Adds a user ID").font(.caption).foregroundStyle(.secondary)
+                Text("Adds a user ID").font(.appCaption).foregroundStyle(.secondary)
                 Text(verbatim: userID)
             }
         }
         ForEach(update.addsSubkeys, id: \.self) { fingerprint in
             VStack(alignment: .leading, spacing: 2) {
-                Text("Adds a subkey").font(.caption).foregroundStyle(.secondary)
+                Text("Adds a subkey").font(.appCaption).foregroundStyle(.secondary)
                 FingerprintText(fingerprint: fingerprint)
             }
         }

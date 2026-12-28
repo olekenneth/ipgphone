@@ -222,7 +222,6 @@
 "The key has been revoked." = "키가 폐기되었습니다.";
 "The key has expired." = "키가 만료되었습니다.";
 "Attachment" = "첨부 파일";
-"The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB." = "첨부 파일은 .gpg 파일로 암호화됩니다. 텍스트는 사용되지 않습니다. 제한은 50 MB입니다.";
 "%@" = "%@";
 "The address is not an iPGPhone address the app knows." = "앱이 알고 있는 iPGPhone 주소가 아닙니다.";
 "Decrypt message" = "메시지 복호화";
@@ -346,3 +345,12 @@
 "decrypt the message with the key “%@”" = "키 ‘%@’(으)로 메시지를 복호화";
 "sign with the key “%@”" = "키 ‘%@’(으)로 서명";
 "“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "‘파일로 공유’는 메시지를 .asc 파일로 보내며, 받는 사람은 이 파일을 iPGPhone에서 바로 열 수 있습니다.";
+
+/* Text and attachments in one message, and the Mac's first screen */
+"Drop an encrypted message here" = "암호화된 메시지를 여기에 놓으세요";
+"Or paste the message, or open an .asc, .gpg or .pgp file." = "또는 메시지를 붙여넣거나 .asc, .gpg, .pgp 파일을 여세요.";
+"Drop files or images here to encrypt them with the text" = "파일이나 이미지를 여기에 놓으면 텍스트와 함께 암호화됩니다";
+"Everything is encrypted together in one .gpg file, up to 35 MB." = "모두 하나의 .gpg 파일로 함께 암호화됩니다(최대 35 MB).";
+"The text and the attachments are larger than the 35 MB limit together." = "텍스트와 첨부 파일의 합계가 제한인 35 MB보다 큽니다.";
+"You can attach up to 100 files." = "파일은 최대 100개까지 첨부할 수 있습니다.";
+"The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app." = "받는 사람은 텍스트와 첨부 파일이 들어 있는 파일 하나를 받습니다. 다른 앱에서는 .eml 파일이 되며, 이메일 앱에서 열 수 있습니다.";

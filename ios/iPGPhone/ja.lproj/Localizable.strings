@@ -222,7 +222,6 @@
 "The key has been revoked." = "この鍵は失効しています。";
 "The key has expired." = "この鍵は有効期限が切れています。";
 "Attachment" = "添付ファイル";
-"The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB." = "添付ファイルは.gpgファイルに暗号化されます。テキストは使用されません。上限は50 MBです。";
 "%@" = "%@";
 "The address is not an iPGPhone address the app knows." = "このアドレスは、アプリが認識できるiPGPhoneのアドレスではありません。";
 "Decrypt message" = "メッセージを復号";
@@ -346,3 +345,12 @@
 "decrypt the message with the key “%@”" = "鍵「%@」でメッセージを復号";
 "sign with the key “%@”" = "鍵「%@」で署名";
 "“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "「ファイルとして共有」では、メッセージを.ascファイルとして送信します。受信者はiPGPhoneで直接開けます。";
+
+/* Text and attachments in one message, and the Mac's first screen */
+"Drop an encrypted message here" = "暗号化されたメッセージをここにドロップ";
+"Or paste the message, or open an .asc, .gpg or .pgp file." = "または、メッセージをペーストするか、.asc、.gpg、.pgpファイルを開いてください。";
+"Drop files or images here to encrypt them with the text" = "ファイルや画像をここにドロップすると、テキストと一緒に暗号化されます";
+"Everything is encrypted together in one .gpg file, up to 35 MB." = "すべてまとめて1つの.gpgファイルに暗号化されます(最大35 MB)。";
+"The text and the attachments are larger than the 35 MB limit together." = "テキストと添付ファイルの合計が上限の35 MBを超えています。";
+"You can attach up to 100 files." = "添付できるファイルは100個までです。";
+"The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app." = "受信者には、テキストと添付ファイルが入った1つのファイルが届きます。ほかのアプリでは.emlファイルになり、メールアプリで開けます。";

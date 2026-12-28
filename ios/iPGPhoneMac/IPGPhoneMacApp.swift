@@ -27,7 +27,9 @@ struct IPGPhoneMacApp: App {
                     .tag(AppTab.keys)
             }
             .formStyle(.grouped)
-            .frame(minWidth: 520, idealWidth: 640, minHeight: 560, idealHeight: 760)
+            .font(.appBody)
+            .controlSize(.large)
+            .frame(minWidth: 620, idealWidth: 860, minHeight: 600, idealHeight: 780)
             .environmentObject(store)
             .environmentObject(router)
             // Expiry is evaluated against the current time when the user comes back to the app.
@@ -54,6 +56,7 @@ struct IPGPhoneMacApp: App {
                 Button("OK", role: .cancel) {}
             }
         }
+        .defaultSize(width: 860, height: 780)
         .commands {
             // The app has one window and no documents of its own, so "New" becomes "Open".
             CommandGroup(replacing: .newItem) {

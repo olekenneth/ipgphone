@@ -180,7 +180,7 @@ struct HTMLContentView: View {
             if showSource || rulesFailed {
                 ScrollView {
                     Text(verbatim: html)
-                        .font(.caption.monospaced())
+                        .font(.appCaption.monospaced())
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -283,7 +283,7 @@ struct DecryptedItemRows: View {
             .sheet(isPresented: $fullScreenHTML) {
                 HTMLSheet(title: item.name, html: item.text ?? "")
             }
-        actions
+        ButtonRow { actions }
         if let status {
             Label(status, systemImage: "checkmark.circle")
                 .foregroundStyle(.green)
@@ -298,6 +298,7 @@ struct DecryptedItemRows: View {
         case .text:
             if let text = item.text {
                 Text(verbatim: text)
+                    .font(.appEditor)
                     .textSelection(.enabled)
                     .privacySensitive()
             }
@@ -313,7 +314,7 @@ struct DecryptedItemRows: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: item.name)
                     Text(verbatim: DecryptView.size(item.data.count))
-                        .font(.caption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                 }
             } icon: {

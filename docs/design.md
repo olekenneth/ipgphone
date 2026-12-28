@@ -46,6 +46,21 @@ the hash and later returns the card's signature (`VERIFY` mode 81, `PSO:CDS`). T
 checked against the public key before the message is assembled. The core assembles messages
 itself (`core/src/compose.rs`) so the file name ends up in the literal data packet.
 
+### Text and attachments in one message
+
+`Logic/OutgoingContent.swift` decides what is encrypted. Text alone is an armored message, and one
+file alone is the file itself. Text with files, or several files, become one MIME message
+(`multipart/mixed`, every part in base64), encrypted to `Message.eml.gpg`:
+
+- One message has one signature, so the YubiKey asks for the PIN once, and the text and the files
+  cannot be separated without breaking the signature.
+- The app shows it with the same MIME parser as an encrypted email. GnuPG gives an `.eml` file that
+  email apps open.
+- The literal data packet has no name for such a message. A name is not covered by the signature,
+  so Decrypt looks at the content: it must start with the header fields of a MIME message.
+- The limit is 35 MB together, because base64 adds more than a third and the core takes 50 MB. A
+  file on its own can still be 50 MB.
+
 ### Keys in the Secure Enclave
 
 The Secure Enclave only has NIST P-256, so a phone key is a v4 key with ECDSA P-256 as the primary
@@ -69,6 +84,11 @@ iPhone app, so the App Store treats the two as one app with one purchase.
   - UIKit code is in files only the iPhone target compiles (listed as `excludes` for the Mac in
     `ios/project.yml`), and `ios/iPGPhoneMac/` has the Mac's counterparts with the same names:
     `CardConnection`, `Clipboard`, `PrivacyShield`, `HTMLView`.
+- **Sizes and layout.** `UI/Platform.swift` also has the text sizes (the Mac's own styles are small,
+  and it has no text size setting) and two containers: `GroupedList` (a list on the iPhone, a
+  grouped form on the Mac, where a list would be a plain table across the window) and `ButtonRow`
+  (one row for each button on the iPhone, side by side on the Mac). The Mac has its own first
+  screen (`DecryptWelcome`), key rows and key header, and takes files by drag and drop.
 - **YubiKey over USB only.** `CardConnection` uses `USBSmartCardConnection` (CryptoTokenKit). The
   Mac has no NFC reader.
 - **Sandbox.** App Sandbox with three openings: smart card, outgoing network (key lookups) and

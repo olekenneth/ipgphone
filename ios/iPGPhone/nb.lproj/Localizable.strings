@@ -222,7 +222,6 @@
 "The key has been revoked." = "Nøkkelen er tilbakekalt.";
 "The key has expired." = "Nøkkelen er utløpt.";
 "Attachment" = "Vedlegg";
-"The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB." = "Vedlegget krypteres til en .gpg-fil. Teksten brukes ikke. Grensen er 50 MB.";
 "%@" = "%@";
 "The address is not an iPGPhone address the app knows." = "Adressen er ikke en iPGPhone-adresse appen kjenner.";
 "Decrypt message" = "Dekrypter melding";
@@ -346,3 +345,12 @@
 "decrypt the message with the key “%@”" = "dekryptere meldingen med nøkkelen «%@»";
 "sign with the key “%@”" = "signere med nøkkelen «%@»";
 "“Share as file” sends the message as an .asc file, which the recipient can open directly in iPGPhone." = "«Del som fil» sender meldingen som en .asc-fil, som mottakeren kan åpne direkte i iPGPhone.";
+
+/* Text and attachments in one message, and the Mac's first screen */
+"Drop an encrypted message here" = "Slipp en kryptert melding her";
+"Or paste the message, or open an .asc, .gpg or .pgp file." = "Eller lim inn meldingen, eller åpne en .asc-, .gpg- eller .pgp-fil.";
+"Drop files or images here to encrypt them with the text" = "Slipp filer eller bilder her for å kryptere dem sammen med teksten";
+"Everything is encrypted together in one .gpg file, up to 35 MB." = "Alt krypteres samlet i én .gpg-fil, opptil 35 MB.";
+"The text and the attachments are larger than the 35 MB limit together." = "Teksten og vedleggene er til sammen større enn grensen på 35 MB.";
+"You can attach up to 100 files." = "Du kan legge ved opptil 100 filer.";
+"The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app." = "Mottakeren får én fil med teksten og vedleggene. I andre apper blir den en .eml-fil, som åpnes i et e-postprogram.";

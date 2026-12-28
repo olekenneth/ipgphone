@@ -12,16 +12,20 @@ struct EncryptView: View {
     @State private var sign = false
     /// The signing ready for the card. Set while the PIN sheet is shown.
     @State private var preparedSignature: PreparedSignature?
+    /// Whether `preparedSignature` is for the text and the attachments put together.
+    @State private var signingCombined = false
     /// Set while the Secure Enclave signs (waiting for Face ID or passcode).
     @State private var signing = false
-    /// A file or image that is encrypted instead of the text.
-    @State private var attachment: Attachment?
+    /// Files and images that are encrypted together with the text.
+    @State private var attachments: [Attachment] = []
     @State private var pickingAttachment = false
     @State private var pickingPhoto = false
-    @State private var photo: PhotosPickerItem?
+    @State private var photos: [PhotosPickerItem] = []
     @State private var loadingPhoto = false
     /// The encrypted file in the app's tmp, when an attachment has been encrypted.
     @State private var encryptedURL: URL?
+    /// Whether that file is the text and the attachments put together (`OutgoingContent`).
+    @State private var combined = false
     @State private var mailing = false
     @State private var messaging = false
     @State private var result: String?
@@ -124,25 +128,23 @@ struct EncryptView: View {
                 takeReply()
             }
             .onChange(of: router.reply) { _ in takeReply() }
-            .fileImporter(isPresented: $pickingAttachment, allowedContentTypes: [.data]) { picked in
-                guard case .success(let url) = picked else { return }
-                do {
-                    let data = try Router.read(url, maxBytes: Attachment.maxBytes)
-                    attachment = Attachment(name: url.lastPathComponent, data: data)
-                } catch {
-                    self.error = Router.describe(error)
-                }
+            .fileImporter(
+                isPresented: $pickingAttachment, allowedContentTypes: [.data],
+                allowsMultipleSelection: true
+            ) { picked in
+                guard case .success(let urls) = picked else { return }
+                error = nil
+                urls.forEach(attach)
             }
-            .photosPicker(isPresented: $pickingPhoto, selection: $photo, matching: .images)
-            .onChange(of: photo) { item in
-                guard let item else { return }
-                loadPhoto(item)
+            .photosPicker(isPresented: $pickingPhoto, selection: $photos, matching: .images)
+            .onChange(of: photos) { items in
+                if !items.isEmpty { loadPhotos(items) }
             }
             .onChange(of: text) { _ in
                 // The result belongs to the text it was made from.
                 clearOutput()
             }
-            .onChange(of: attachment) { _ in clearOutput() }
+            .onChange(of: attachments) { _ in clearOutput() }
             .onChange(of: result) { _ in writeMessageFile() }
             .onChange(of: scenePhase) { phase in
                 // The file was deleted when the app went to the background. The message remains.
@@ -171,11 +173,8 @@ struct EncryptView: View {
         VStack(spacing: 0) {
             recipientBar
             Divider()
-            if let attachment {
-                attachmentCard(attachment)
-            } else {
-                editor
-            }
+            editor
+            attachmentArea
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
     }
@@ -183,45 +182,81 @@ struct EncryptView: View {
     private var editor: some View {
         TextEditor(text: $text)
             .focused($editing)
+            .font(.appEditor)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .padding(.horizontal, 11)
-            .padding(.top, 4)
+            .padding(.horizontal, EditorMetrics.horizontal)
+            .padding(.top, EditorMetrics.top)
             .overlay(alignment: .topLeading) {
-                // TextEditor has no placeholder. The spacing follows the text's own margin.
+                // TextEditor has no placeholder. This one starts where the cursor is.
                 if text.isEmpty {
                     Text("Type or paste the text")
+                        .font(.appEditor)
                         .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 12)
+                        .padding(.horizontal, EditorMetrics.placeholderLeading)
+                        .padding(.top, EditorMetrics.placeholderTop)
                         .allowsHitTesting(false)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func attachmentCard(_ attachment: Attachment) -> some View {
-        VStack(spacing: 12) {
-            Spacer()
-            Image(systemName: "paperclip")
-                .font(.largeTitle)
+    /// The attachments under the text. On the Mac it is always there, as the place to drop files:
+    /// the text field itself takes a dropped file as text.
+    @ViewBuilder private var attachmentArea: some View {
+        #if os(macOS)
+        Group {
+            if attachments.isEmpty {
+                Label(
+                    "Drop files or images here to encrypt them with the text",
+                    systemImage: "paperclip"
+                )
+                .font(.appCallout)
                 .foregroundStyle(.secondary)
-            Text(verbatim: attachment.name)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-            Text(verbatim: DecryptView.size(attachment.data.count))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Button("Remove", role: .destructive) { self.attachment = nil }
-                .buttonStyle(.bordered)
-            Text("The attachment is encrypted to a .gpg file. The text is not used. The limit is 50 MB.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Spacer()
+                .frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                attachmentList
+            }
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(
+                    Color.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [6])))
+        .fileDrop(onFile: { url in
+            error = nil
+            attach(url)
+        })
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        #else
+        if !attachments.isEmpty {
+            Divider()
+            attachmentList.padding(.vertical, 8)
+        }
+        #endif
+    }
+
+    private var attachmentList: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(attachments) { attachment in
+                        AttachmentChip(attachment: attachment) {
+                            attachments.removeAll { $0.id == attachment.id }
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+            if attachments.count > 1 || !text.isEmpty {
+                Text("Everything is encrypted together in one .gpg file, up to 35 MB.")
+                    .font(.appCaption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The own key when it comes in addition to the selected recipients.
@@ -236,7 +271,7 @@ struct EncryptView: View {
         if store.keys.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Import public keys under Keys to be able to encrypt to them.")
-                    .font(.footnote)
+                    .font(.appFootnote)
                     .foregroundStyle(.secondary)
                 Button {
                     router.tab = .keys
@@ -265,7 +300,7 @@ struct EncryptView: View {
                 }
                 if encryptToSelf, store.ownKey == nil {
                     Text("Read the YubiKey under Keys, or choose your own key in the key details, to be able to encrypt to yourself.")
-                        .font(.caption)
+                        .font(.appCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -303,15 +338,15 @@ struct EncryptView: View {
             HStack {
                 signingStatus
                 Spacer()
-                if attachment == nil, !text.isEmpty {
+                if !text.isEmpty {
                     Text("\(Int(text.count)) characters")
                         .monospacedDigit()
                 }
             }
-            .font(.caption)
+            .font(.appCaption)
             .foregroundStyle(.secondary)
             HStack(spacing: 16) {
-                if attachment == nil, text.isEmpty {
+                if text.isEmpty {
                     PasteButton(payloadType: String.self) { strings in
                         let pasted = strings.joined(separator: "\n")
                         Task { @MainActor in
@@ -319,14 +354,14 @@ struct EncryptView: View {
                             result = nil
                         }
                     }
-                    .labelStyle(.iconOnly)
+                    .barLabelStyle()
                 }
                 attachMenu
                 Toggle(isOn: $sign) {
                     Label("Sign", systemImage: "signature")
                 }
                 .toggleStyle(.button)
-                .labelStyle(.iconOnly)
+                .barLabelStyle()
                 Spacer()
                 // Hides the on-screen keyboard, which the Mac does not have.
                 #if os(iOS)
@@ -352,7 +387,8 @@ struct EncryptView: View {
                 }
                 .labelStyle(.titleOnly)
                 .buttonStyle(.borderedProminent)
-                .disabled(!hasContent || chosen.isEmpty || signing)
+                // Not while images load: they would be left out of the message.
+                .disabled(!hasContent || chosen.isEmpty || signing || loadingPhoto)
                 .accessibilityIdentifier("composer.encrypt")
             }
         }
@@ -378,10 +414,17 @@ struct EncryptView: View {
             if loadingPhoto {
                 ProgressView()
             } else {
+                #if os(macOS)
+                Label("Attachment", systemImage: "paperclip").labelStyle(.titleAndIcon)
+                #else
                 Image(systemName: "paperclip")
                     .imageScale(.large)
+                #endif
             }
         }
+        #if os(macOS)
+        .fixedSize()
+        #endif
         .disabled(loadingPhoto)
         .accessibilityLabel(Text("Attachment"))
     }
@@ -407,7 +450,7 @@ struct EncryptView: View {
                 } label: {
                     Label("Sign without encrypting", systemImage: "signature")
                 }
-                .disabled(!hasContent || signing)
+                .disabled(!hasContent || signing || loadingPhoto)
             }
             if hasContent {
                 Button(role: .destructive) {
@@ -429,65 +472,77 @@ struct EncryptView: View {
             if let encryptedURL {
                 Section {
                     Label(encryptedURL.lastPathComponent, systemImage: "doc.badge.lock")
-                    #if os(macOS)
-                    // The Mac's share menu cannot save to a folder, so saving has its own button.
-                    ShareLink(item: encryptedURL) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                    ButtonRow {
+                        #if os(macOS)
+                        // The Mac's share menu cannot save to a folder, so saving has its own button.
+                        ShareLink(item: encryptedURL) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        saveButton(encryptedURL)
+                        #else
+                        ShareLink(item: encryptedURL) {
+                            Label("Share or save", systemImage: "square.and.arrow.up")
+                        }
+                        #endif
                     }
-                    saveButton(encryptedURL)
-                    #else
-                    ShareLink(item: encryptedURL) {
-                        Label("Share or save", systemImage: "square.and.arrow.up")
-                    }
-                    #endif
                 } header: {
                     Text("Encrypted file")
                 } footer: {
-                    Text(verbatim: DeviceText.temporaryFileNote)
+                    VStack(alignment: .leading, spacing: 6) {
+                        if combined {
+                            Text("The recipient gets one file with the text and the attachments. In other apps it becomes an .eml file, which opens in an email app.")
+                                .footerFont()
+                        }
+                        Text(verbatim: DeviceText.temporaryFileNote)
+                            .footerFont()
+                    }
                 }
             }
 
             if let result {
                 Section {
                     Text(verbatim: result)
-                        .font(.caption2.monospaced())
+                        .font(.appCaption2.monospaced())
                         .textSelection(.enabled)
                         .lineLimit(12)
-                    Button {
-                        Clipboard.copy(result)
-                        copied = true
-                    } label: {
-                        Label(
-                            copied ? "Copied" : "Copy",
-                            systemImage: copied ? "checkmark" : "doc.on.doc")
-                    }
-                    ShareLink(item: result) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                    }
-                    if let messageURL {
-                        ShareLink(item: messageURL) {
-                            Label("Share as file", systemImage: "arrow.up.doc")
+                    ButtonRow {
+                        Button {
+                            Clipboard.copy(result)
+                            copied = true
+                        } label: {
+                            Label(
+                                copied ? "Copied" : "Copy",
+                                systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
-                        #if os(macOS)
-                        saveButton(messageURL)
+                        .prominentOnMac()
+                        ShareLink(item: result) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        if let messageURL {
+                            ShareLink(item: messageURL) {
+                                Label("Share as file", systemImage: "arrow.up.doc")
+                            }
+                            #if os(macOS)
+                            saveButton(messageURL)
+                            #endif
+                        }
+                        #if os(iOS)
+                        if MailComposer.canSend {
+                            Button {
+                                mailing = true
+                            } label: {
+                                Label("Send as email", systemImage: "envelope")
+                            }
+                        }
+                        if MessageComposer.canSend {
+                            Button {
+                                messaging = true
+                            } label: {
+                                Label("Send as message", systemImage: "message")
+                            }
+                        }
                         #endif
                     }
-                    #if os(iOS)
-                    if MailComposer.canSend {
-                        Button {
-                            mailing = true
-                        } label: {
-                            Label("Send as email", systemImage: "envelope")
-                        }
-                    }
-                    if MessageComposer.canSend {
-                        Button {
-                            messaging = true
-                        } label: {
-                            Label("Send as message", systemImage: "message")
-                        }
-                    }
-                    #endif
                 } header: {
                     if result.hasPrefix("-----BEGIN PGP SIGNED MESSAGE-----") {
                         Text("Signed message")
@@ -497,6 +552,7 @@ struct EncryptView: View {
                 } footer: {
                     if messageURL != nil {
                         Text(verbatim: DeviceText.shareAsFileNote)
+                            .footerFont()
                     }
                 }
             }
@@ -512,15 +568,17 @@ struct EncryptView: View {
             }
 
             Section {
-                Button {
-                    clearOutput()
-                } label: {
-                    Label("Edit", systemImage: "pencil")
-                }
-                Button {
-                    startOver()
-                } label: {
-                    Label("New message", systemImage: "square.and.pencil")
+                ButtonRow {
+                    Button {
+                        clearOutput()
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    Button {
+                        startOver()
+                    } label: {
+                        Label("New message", systemImage: "square.and.pencil")
+                    }
                 }
             }
         }
@@ -544,7 +602,7 @@ struct EncryptView: View {
     /// Empty text, no attachment and no result. Recipients and toggles are kept.
     private func startOver() {
         text = ""
-        attachment = nil
+        attachments = []
         clearOutput()
         error = nil
     }
@@ -571,7 +629,7 @@ struct EncryptView: View {
         }
         if reply.clearText {
             text = reply.text
-            attachment = nil
+            attachments = []
         }
         clearOutput()
         error = nil
@@ -588,12 +646,13 @@ struct EncryptView: View {
         }
     }
 
-    private var hasContent: Bool { attachment != nil || !text.isEmpty }
+    private var hasContent: Bool { !attachments.isEmpty || !text.isEmpty }
 
     private func clearOutput() {
         result = nil
         copied = false
         encryptedURL = nil
+        combined = false
         messageURL = nil
         outputRecipients = []
     }
@@ -618,29 +677,33 @@ struct EncryptView: View {
             startSigning(recipients: keys)
             return
         }
-        if let attachment {
-            do {
-                let output = try encryptData(
-                    data: attachment.data, fileName: attachment.name,
-                    recipientCerts: keys.map(\.info.armored), armored: false)
-                encryptedURL = try TemporaryFiles.write(
-                    output, name: TemporaryFiles.encryptedName(for: attachment.name))
-                outputRecipients = keys
-                store.prefs.noteUsed(selectedKeys.map(\.id))
-            } catch {
-                self.error = ErrorText.describe(error)
-            }
-            return
-        }
         do {
-            result = try encryptMessage(
-                plaintext: Data(text.utf8), recipientCerts: keys.map(\.info.armored))
+            let content = try OutgoingContent.make(text: text, attachments: attachments)
+            if content.armored {
+                result = try encryptMessage(
+                    plaintext: content.data, recipientCerts: keys.map(\.info.armored))
+            } else {
+                let output = try encryptData(
+                    data: content.data, fileName: content.fileName,
+                    recipientCerts: keys.map(\.info.armored), armored: false)
+                try showFile(output, name: content.fileName, combined: content.combined)
+            }
             outputRecipients = keys
             store.prefs.noteUsed(selectedKeys.map(\.id))
         } catch {
             result = nil
             self.error = ErrorText.describe(error)
         }
+    }
+
+    /// Writes the encrypted file to the app's tmp and shows it. A combined message has no name of
+    /// its own inside the encryption, so the file gets one here.
+    private func showFile(_ output: Data, name: String, combined: Bool) throws {
+        encryptedURL = try TemporaryFiles.write(
+            output,
+            name: TemporaryFiles.encryptedName(
+                for: combined ? OutgoingContent.messageFileName : name))
+        self.combined = combined
     }
 }
 
@@ -653,24 +716,42 @@ extension EncryptView {
         startSigning(recipients: [])
     }
 
-    /// Loads the image from the photo library as an attachment.
-    fileprivate func loadPhoto(_ item: PhotosPickerItem) {
+    /// Adds a file the user picked or dropped. A file that cannot be read is left out, and the
+    /// error is shown.
+    fileprivate func attach(_ url: URL) {
+        do {
+            let data = try Router.read(url, maxBytes: Attachment.maxBytes)
+            add(data, name: url.lastPathComponent)
+        } catch {
+            self.error = Router.describe(error)
+        }
+    }
+
+    private func add(_ data: Data, name: String) {
+        attachments.append(
+            Attachment(name: Attachment.uniqueName(name, among: attachments), data: data))
+    }
+
+    /// Loads the images from the photo library as attachments, in the order they were chosen.
+    fileprivate func loadPhotos(_ items: [PhotosPickerItem]) {
         loadingPhoto = true
         error = nil
         Task { @MainActor in
             defer {
                 loadingPhoto = false
-                photo = nil
+                photos = []
             }
-            do {
-                guard let data = try await item.loadTransferable(type: Data.self) else {
-                    throw CocoaError(.fileReadUnknown)
+            for item in items {
+                do {
+                    guard let data = try await item.loadTransferable(type: Data.self) else {
+                        throw CocoaError(.fileReadUnknown)
+                    }
+                    guard data.count <= Attachment.maxBytes else { throw IncomingError.tooLarge }
+                    let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
+                    add(data, name: localized("Image") + "." + ext)
+                } catch {
+                    self.error = Router.describe(error)
                 }
-                guard data.count <= Attachment.maxBytes else { throw IncomingError.tooLarge }
-                let ext = item.supportedContentTypes.first?.preferredFilenameExtension ?? "jpg"
-                attachment = Attachment(name: localized("Image") + "." + ext, data: data)
-            } catch {
-                self.error = Router.describe(error)
             }
         }
     }
@@ -681,8 +762,7 @@ extension EncryptView {
         if prepared.armored {
             result = String(decoding: output, as: UTF8.self)
         } else {
-            encryptedURL = try TemporaryFiles.write(
-                output, name: TemporaryFiles.encryptedName(for: prepared.fileName))
+            try showFile(output, name: prepared.fileName, combined: signingCombined)
         }
         outputRecipients = prepared.recipients
         if !prepared.recipients.isEmpty {
@@ -722,16 +802,12 @@ extension EncryptView {
             // If the own key is in the Secure Enclave, it signs. The card's slot does not apply.
             let onDevice = store.isDeviceKey(store.ownKey)
             let cardKey = onDevice ? nil : store.card?.info.signatureFingerprint
-            let prepared: PreparedSignature
-            if let attachment {
-                prepared = try Signing.prepare(
-                    data: attachment.data, fileName: attachment.name, signer: store.ownKey,
-                    recipients: keys, armored: false, cardSigningKey: cardKey)
-            } else {
-                prepared = try Signing.prepare(
-                    data: Data(text.utf8), signer: store.ownKey, recipients: keys,
-                    cardSigningKey: cardKey)
-            }
+            let content = try OutgoingContent.make(
+                text: text, attachments: attachments, signedOnly: keys.isEmpty)
+            let prepared = try Signing.prepare(
+                data: content.data, fileName: content.fileName, signer: store.ownKey,
+                recipients: keys, armored: content.armored, cardSigningKey: cardKey)
+            signingCombined = content.combined
             if onDevice {
                 signOnDevice(prepared)
             } else {
@@ -745,6 +821,55 @@ extension EncryptView {
     }
 }
 
+/// One attachment under the text, with a cross to remove it. Images are shown as a small picture.
+struct AttachmentChip: View {
+    let attachment: Attachment
+    let remove: () -> Void
+
+    @State private var image: CGImage?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if let image {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: "doc").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 36, height: 36)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: attachment.name)
+                    .font(.appSubheadline)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: DecryptView.size(attachment.data.count))
+                    .font(.appCaption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button(action: remove) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Remove"))
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))
+        .frame(width: 230)
+        .task(id: attachment.id) {
+            let data = attachment.data
+            image = await Task.detached(priority: .utility) {
+                ImageThumbnail.make(data, maxPixels: 108)
+            }.value
+        }
+    }
+}
+
 /// One recipient in the bar above the text, with a cross to remove it. Orange when the key
 /// cannot be used for encryption.
 struct RecipientChip: View {
@@ -753,12 +878,18 @@ struct RecipientChip: View {
     let usable: Bool
     let remove: () -> Void
 
+    #if os(macOS)
+    private static let maxWidth: CGFloat = 360
+    #else
+    private static let maxWidth: CGFloat = 220
+    #endif
+
     var body: some View {
         HStack(spacing: 4) {
             if let systemImage {
-                Image(systemName: systemImage).font(.caption)
+                Image(systemName: systemImage).font(.appCaption)
             } else if !usable {
-                Image(systemName: "exclamationmark.triangle").font(.caption)
+                Image(systemName: "exclamationmark.triangle").font(.appCaption)
             }
             Text(verbatim: title)
                 .lineLimit(1)
@@ -769,13 +900,13 @@ struct RecipientChip: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Remove"))
         }
-        .font(.subheadline)
+        .font(.appSubheadline)
         .padding(.leading, 10)
         .padding(.trailing, 6)
         .padding(.vertical, 5)
         .background(
             Capsule().fill(usable ? Color.accentColor.opacity(0.15) : Color.orange.opacity(0.2)))
-        .frame(maxWidth: 220)
+        .frame(maxWidth: Self.maxWidth)
     }
 }
 
@@ -837,12 +968,12 @@ struct RecipientRow: View {
                 if key.canEncrypt {
                     HStack(spacing: 6) {
                         Text(verbatim: String(key.info.fingerprint.suffix(16)))
-                            .font(.caption.monospaced())
+                            .font(.appCaption.monospaced())
                             .foregroundStyle(.secondary)
                         VerifiedBadge(verified: key.verified)
                     }
                 } else {
-                    KeyStatusText(key: key).font(.caption)
+                    KeyStatusText(key: key).font(.appCaption)
                 }
             }
             Spacer()
@@ -862,12 +993,12 @@ struct VerifiedBadge: View {
         if verified {
             Label("Verified", systemImage: "checkmark.seal.fill")
                 .labelStyle(.titleAndIcon)
-                .font(.caption2)
+                .font(.appCaption2)
                 .foregroundStyle(.green)
         } else {
             Label("Not verified", systemImage: "seal")
                 .labelStyle(.titleAndIcon)
-                .font(.caption2)
+                .font(.appCaption2)
                 .foregroundStyle(.secondary)
         }
     }

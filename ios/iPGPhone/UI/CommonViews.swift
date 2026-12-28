@@ -11,7 +11,7 @@ struct ErrorRow: View {
             Image(systemName: "exclamationmark.triangle.fill")
         }
         .foregroundStyle(.red)
-        .font(.callout)
+        .font(.appCallout)
     }
 }
 
@@ -21,7 +21,7 @@ struct FingerprintText: View {
 
     var body: some View {
         Text(verbatim: Fingerprint.grouped(fingerprint))
-            .font(.footnote.monospaced())
+            .font(.appFootnote.monospaced())
             .textSelection(.enabled)
     }
 }
