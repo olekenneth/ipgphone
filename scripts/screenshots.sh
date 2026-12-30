@@ -35,7 +35,7 @@ xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifi
 
 set -o pipefail
 TEST_RUNNER_SCREENSHOT_DIR="$out" xcodebuild test \
-    -project ios/PGPhone.xcodeproj -scheme Screenshots \
+    -project ios/iPGPhone.xcodeproj -scheme Screenshots \
     -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "$PWD/build/screenshots.xcresult" \
     -skipPackagePluginValidation \

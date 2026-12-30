@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use pgp::{
     composed::{ArmorOptions, Deserializable, SignedPublicKey, SignedPublicSubKey},
     crypto::{ecc_curve::ECCCurve, sym::SymmetricKeyAlgorithm},
-    packet::{KeyFlags, Signature, SignatureType},
+    packet::{KeyFlags, Signature, SignatureType, SubpacketData},
     ser::Serialize,
     types::{EcdhPublicParamsCurve, KeyDetails, PublicParams, Tag},
 };
@@ -143,6 +143,20 @@ struct Primary {
     revoked: bool,
     can_encrypt: bool,
     usage: KeyUsage,
+    /// Whether the primary key may sign messages; see `may_sign`.
+    can_sign: bool,
+}
+
+/// Tells whether a self-signature lets the primary key sign messages. A self-signature without
+/// key flags does not restrict the key (old keys have none, and GnuPG reads them the same way);
+/// one with key flags must have the signing flag.
+fn may_sign(sig: &Signature) -> bool {
+    let has_flags = sig.config().is_some_and(|config| {
+        config
+            .hashed_subpackets()
+            .any(|p| matches!(p.data, SubpacketData::KeyFlags(_)))
+    });
+    !has_flags || sig.key_flags().sign()
 }
 
 fn evaluate_primary(cert: &SignedPublicKey) -> Primary {
@@ -202,9 +216,14 @@ fn evaluate_primary(cert: &SignedPublicKey) -> Primary {
     // Stable sort: primary user ID first, otherwise the order in the key.
     users.sort_by_key(|(is_primary, _)| !is_primary);
 
-    let (expires, usage) = match newest {
-        Some((sig, _)) => (expiry(key_created, sig), KeyUsage::from(&sig.key_flags())),
-        None => (None, KeyUsage::default()),
+    // Without a valid self-signature nothing says what the key may be used for.
+    let (expires, usage, can_sign) = match newest {
+        Some((sig, _)) => (
+            expiry(key_created, sig),
+            KeyUsage::from(&sig.key_flags()),
+            may_sign(sig),
+        ),
+        None => (None, KeyUsage::default(), false),
     };
 
     Primary {
@@ -213,6 +232,7 @@ fn evaluate_primary(cert: &SignedPublicKey) -> Primary {
         revoked,
         can_encrypt: usage.encrypt,
         usage,
+        can_sign,
     }
 }
 
@@ -267,8 +287,9 @@ pub(crate) fn describe_subkey(cert: &SignedPublicKey, sub: &SignedPublicSubKey, 
 }
 
 /// Tells whether the key could make a valid signature at time `at` (the signature's creation
-/// time): the primary key is not revoked, existed and had not expired then, and any subkey was
-/// bound (with a back signature), flagged for signing, not revoked and not expired then. Any
+/// time): the primary key is not revoked, existed and had not expired then, and the key that
+/// signed may sign messages: the primary key by its self-signature, a subkey by being bound
+/// (with a back signature), flagged for signing, not revoked and not expired then. Any
 /// revocation counts as invalid, also for older signatures, since the reason may be that the key
 /// was compromised.
 pub(crate) fn valid_signer_at(
@@ -281,7 +302,9 @@ pub(crate) fn valid_signer_at(
     if primary.revoked || at < primary_created || primary.expires.is_some_and(|e| e <= at) {
         return false;
     }
-    let Some(sub) = sub else { return true };
+    let Some(sub) = sub else {
+        return primary.can_sign;
+    };
     let info = describe_subkey(cert, sub, at);
     info.bound && !info.revoked && !info.expired && info.usage.sign && at >= info.created
 }
@@ -470,6 +493,7 @@ pub(crate) fn encryption_keys(
 pub(crate) fn read_certs(data: &[u8]) -> Result<Vec<SignedPublicKey>, CoreError> {
     const PUBLIC: &str = "-----BEGIN PGP PUBLIC KEY BLOCK-----";
     const PRIVATE: &str = "-----BEGIN PGP PRIVATE KEY BLOCK-----";
+    crate::verify::check_input(data.len())?;
     let err = |e: pgp::errors::Error| CoreError::invalid(format!("public key: {e}"));
     let none = || CoreError::invalid_code(InvalidReason::NoCertificate, "no public key found");
 

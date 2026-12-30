@@ -11,7 +11,7 @@ use pgp::{
     composed::{CleartextSignedMessage, Deserializable, Message, SignedSecretKey},
     types::{KeyDetails, Password, PlainSecretParams, PublicParams},
 };
-use pgphone_core::*;
+use ipgphone_core::*;
 
 fn fixture(name: &str, file: &str) -> String {
     let path = format!(
@@ -112,7 +112,7 @@ impl Gpg {
             return None;
         }
         let home = std::env::temp_dir().join(format!(
-            "pgphone-gpg-{name}-{}-{:?}",
+            "ipgphone-gpg-{name}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));

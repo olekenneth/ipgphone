@@ -1,0 +1,1 @@
+Déchiffrez et signez des messages OpenPGP avec la YubiKey branchée sur votre Mac. Sans compte, sans pistage.

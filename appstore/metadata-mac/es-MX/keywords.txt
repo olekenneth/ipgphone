@@ -1,0 +1,1 @@
+PGP,GPG,OpenPGP,YubiKey,encriptar,cifrado,correo,firma,USB,seguridad,privacidad,desencriptar

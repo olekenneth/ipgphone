@@ -1,7 +1,7 @@
-# Builds the app and runs the tests in an iPhone simulator.
+# Builds the iPhone app and runs the tests in an iPhone simulator, and builds the Mac app.
 #
 # Started manually (Actions → iOS → Run workflow, or `gh workflow run ios.yml`), not on every
-# push: macOS minutes count ten times against the quota in a private repository.
+# push: a macOS run takes a long time, and nothing here needs it for every commit.
 name: iOS
 
 on:
@@ -40,7 +40,7 @@ jobs:
           names = [d["udid"] for r in sorted(runtimes) if "iOS" in r for d in runtimes[r] if d["name"].startswith("iPhone")]
           print(names[-1])')"
           xcodebuild test \
-            -project ios/PGPhone.xcodeproj -scheme PGPhone \
+            -project ios/iPGPhone.xcodeproj -scheme iPGPhone \
             -destination "platform=iOS Simulator,id=$device" \
             -skipPackagePluginValidation \
             | tee build.log | grep -E "error|warning: unre|Test (Case|Suite)|BUILD|TEST|Executed" || true
@@ -50,11 +50,22 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project ios/PGPhone.xcodeproj -scheme PGPhone \
+            -project ios/iPGPhone.xcodeproj -scheme iPGPhone \
             -destination "generic/platform=iOS" \
             CODE_SIGNING_ALLOWED=NO \
             | tee device.log | grep -E "error|BUILD" || true
           grep -q "BUILD SUCCEEDED" device.log
+
+      - name: Build for Mac (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/iPGPhone.xcodeproj -scheme iPGPhoneMac \
+            -destination "generic/platform=macOS" \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee mac.log | grep -E "error|BUILD" || true
+          grep -q "BUILD SUCCEEDED" mac.log
 
       - name: Build log
         if: failure()

@@ -190,10 +190,20 @@ fn match_key<K: KeyDetails>(
         .map_err(|e| CoreError::invalid(e.to_string()))?;
 
     let material = match (key.public_params(), values) {
-        (PublicParams::RSA(public), PkeskBytes::Rsa { mpi }) => KeyMaterial::Rsa {
-            modulus_len: rsa::traits::PublicKeyParts::size(&public.key),
-            ciphertext: mpi.as_ref().to_vec(),
-        },
+        (PublicParams::RSA(public), PkeskBytes::Rsa { mpi }) => {
+            let modulus_len = rsa::traits::PublicKeyParts::size(&public.key);
+            // Shorter is fine (leading zero bytes are dropped); longer cannot be for this key,
+            // and would only cost the user a session with the card.
+            if mpi.as_ref().len() > modulus_len {
+                return Err(CoreError::invalid(
+                    "the encrypted session key is longer than the RSA key",
+                ));
+            }
+            KeyMaterial::Rsa {
+                modulus_len,
+                ciphertext: mpi.as_ref().to_vec(),
+            }
+        }
         (
             PublicParams::ECDH(params),
             PkeskBytes::Ecdh {

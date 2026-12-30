@@ -1,6 +1,6 @@
 //! Verification of signatures made by GnuPG, binary messages, file names and the size limit.
 
-use pgphone_core::*;
+use ipgphone_core::*;
 
 fn fixture(name: &str, file: &str) -> String {
     let path = format!(

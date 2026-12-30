@@ -1,6 +1,6 @@
 """End-to-end test of the UniFFI bindings.
 
-Run by scripts/test-python-bindings.sh, which generates `pgphone_core.py` and puts the library
+Run by scripts/test-python-bindings.sh, which generates `ipgphone_core.py` and puts the library
 next to it. The card's response is computed here from the session key GnuPG reported, independently
 of the Rust code: for RSA the card responds with "algorithm || session key || checksum".
 """
@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, sys.argv[1])
-import pgphone_core as core  # noqa: E402
+import ipgphone_core as core  # noqa: E402
 
 FIXTURES = pathlib.Path(__file__).resolve().parents[2] / "core/tests/fixtures/gnupg"
 
@@ -84,7 +84,7 @@ def main() -> None:
     else:
         raise AssertionError("a revoked key should have raised UnusableKey")
 
-    text = "From PGPhone to GnuPG: æøå\n"
+    text = "From iPGPhone to GnuPG: æøå\n"
     encrypted = core.encrypt_message(text.encode(), [cert, fixture("cv25519", "cert.asc")])
     assert core.inspect_message(encrypted.encode(), cert).key_fingerprint == request.key_fingerprint
 

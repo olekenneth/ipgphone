@@ -1046,6 +1046,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "ipgphone-core"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "ed25519-dalek",
+ "p256",
+ "p384",
+ "pgp",
+ "rand",
+ "rsa",
+ "sha1",
+ "sha2",
+ "thiserror",
+ "uniffi",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1322,25 +1341,6 @@ dependencies = [
  "twofish",
  "x25519-dalek",
  "x448",
- "zeroize",
-]
-
-[[package]]
-name = "pgphone-core"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "ed25519-dalek",
- "p256",
- "p384",
- "pgp",
- "rand",
- "rsa",
- "sha1",
- "sha2",
- "thiserror",
- "uniffi",
- "x25519-dalek",
  "zeroize",
 ]
 

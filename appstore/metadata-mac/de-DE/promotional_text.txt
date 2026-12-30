@@ -1,0 +1,1 @@
+Entschlüssle und signiere OpenPGP-Nachrichten mit dem YubiKey an deinem Mac. Kein Account, kein Tracking.

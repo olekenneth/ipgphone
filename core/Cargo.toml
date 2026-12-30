@@ -1,13 +1,13 @@
 [package]
-name = "pgphone-core"
+name = "ipgphone-core"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 publish = false
-description = "I/O-free OpenPGP and OpenPGP card core for PGPhone (iOS)"
+description = "I/O-free OpenPGP and OpenPGP card core for iPGPhone (iOS)"
 
 [lib]
-name = "pgphone_core"
+name = "ipgphone_core"
 # staticlib: iOS (xcframework). cdylib: host build for binding generation and the Python test.
 crate-type = ["lib", "staticlib", "cdylib"]
 
